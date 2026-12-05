@@ -1,0 +1,270 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../models/reto.dart';
+import '../services/servicio_audio.dart';
+import '../state/ronda.dart';
+
+typedef ConstructorJuego =
+    Widget Function(
+      BuildContext context,
+      ValueChanged<ResultadoIntento> informarIntento,
+      bool jugando,
+    );
+
+/// Presenta la consigna y deja que cada equipo defina qué y cómo se juega.
+class PantallaActividad extends StatefulWidget {
+  const PantallaActividad({
+    super.key,
+    required this.reto,
+    required this.construirJuego,
+    this.dinosaurio,
+  });
+
+  final Reto reto;
+  final ConstructorJuego construirJuego;
+  final Widget? dinosaurio;
+
+  @override
+  State<PantallaActividad> createState() => _PantallaActividadState();
+}
+
+class _PantallaActividadState extends State<PantallaActividad> {
+  ServicioAudio? _servicioAudio;
+  ServicioAudio get _audio => _servicioAudio ??= ServicioAudio(
+    audioConsigna: widget.reto.audioConsigna,
+  );
+  final _ronda = Ronda();
+  bool _consignaIniciada = false;
+  bool _mostrarPista = false;
+  bool _falloAudio = false;
+  ResultadoIntento? _ultimoResultado;
+
+  Future<void> _usarAudio(Future<void> Function() accion) async {
+    try {
+      await accion();
+      if (mounted && _falloAudio) setState(() => _falloAudio = false);
+    } catch (_) {
+      if (mounted && !_falloAudio) setState(() => _falloAudio = true);
+    }
+  }
+
+  void _escuchar() {
+    setState(() => _consignaIniciada = true);
+    unawaited(_usarAudio(_audio.reproducirConsigna));
+  }
+
+  void _alternarPausa() {
+    if (_ronda.pausada) {
+      setState(_ronda.reanudar);
+      unawaited(_usarAudio(_audio.reanudar));
+    } else {
+      setState(_ronda.pausar);
+      unawaited(_usarAudio(_audio.pausar));
+    }
+  }
+
+  void _abrirPista() {
+    if (_mostrarPista) return;
+    setState(() {
+      _mostrarPista = true;
+      _ronda.registrarPista();
+    });
+  }
+
+  void _informarIntento(ResultadoIntento resultado) {
+    if (!mounted || !_ronda.registrarIntento(resultado)) return;
+    setState(() {
+      _ultimoResultado = resultado;
+      if (resultado == ResultadoIntento.reintento && !_mostrarPista) {
+        _mostrarPista = true;
+        _ronda.registrarPista();
+      }
+    });
+    final reproducir = resultado == ResultadoIntento.reintento
+        ? _audio.reproducirReintento
+        : _audio.reproducirAcierto;
+    unawaited(_usarAudio(reproducir));
+  }
+
+  @override
+  void dispose() {
+    _ronda.cerrar();
+    unawaited(_servicioAudio?.cerrar().catchError((Object _) {}));
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final colores = tema.colorScheme;
+    final bloqueada = _ronda.pausada || _ronda.completada;
+    final mensaje = switch (_ultimoResultado) {
+      ResultadoIntento.reintento => '¡Puedes intentarlo otra vez!',
+      ResultadoIntento.avance => '¡Muy bien! Sigue así.',
+      ResultadoIntento.retoCompletado => '¡Muy bien! Completaste el reto.',
+      null => null,
+    };
+
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Salir de la actividad',
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: const Icon(Icons.arrow_back),
+        ),
+        title: Text(widget.reto.titulo),
+        actions: [
+          if (!_ronda.completada)
+            IconButton(
+              tooltip: _ronda.pausada
+                  ? 'Reanudar actividad'
+                  : 'Pausar actividad',
+              onPressed: _alternarPausa,
+              icon: Icon(_ronda.pausada ? Icons.play_arrow : Icons.pause),
+            ),
+        ],
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Card(
+                    color: colores.primaryContainer,
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.all(22),
+                      child: Column(
+                        children: [
+                          SizedBox(
+                            width: 96,
+                            height: 96,
+                            child:
+                                widget.dinosaurio ??
+                                const Center(
+                                  child: ExcludeSemantics(
+                                    child: Text(
+                                      '🦕',
+                                      style: TextStyle(fontSize: 66),
+                                    ),
+                                  ),
+                                ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            widget.reto.consigna,
+                            textAlign: TextAlign.center,
+                            style: tema.textTheme.headlineSmall?.copyWith(
+                              color: colores.onPrimaryContainer,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          FilledButton.tonalIcon(
+                            onPressed: bloqueada ? null : _escuchar,
+                            icon: const Icon(Icons.volume_up_outlined),
+                            label: Text(
+                              _consignaIniciada
+                                  ? 'Repetir consigna'
+                                  : 'Escuchar consigna',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (_falloAudio) ...[
+                    const SizedBox(height: 12),
+                    Semantics(
+                      liveRegion: true,
+                      child: const Text(
+                        'El audio no está disponible. Puedes leer la consigna.',
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  if (_ronda.pausada)
+                    FilledButton.icon(
+                      onPressed: _alternarPausa,
+                      icon: const Icon(Icons.play_arrow),
+                      label: const Text('Seguir jugando'),
+                    ),
+                  Offstage(
+                    offstage: _ronda.pausada,
+                    child: ExcludeFocus(
+                      excluding: bloqueada,
+                      child: IgnorePointer(
+                        ignoring: bloqueada,
+                        child: widget.construirJuego(
+                          context,
+                          _informarIntento,
+                          !bloqueada,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (!_ronda.pausada) ...[
+                    if (_mostrarPista || mensaje != null) ...[
+                      const SizedBox(height: 16),
+                      Semantics(
+                        liveRegion: true,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: colores.secondaryContainer,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (mensaje != null)
+                                Text(
+                                  mensaje,
+                                  style: tema.textTheme.titleMedium?.copyWith(
+                                    color: colores.onSecondaryContainer,
+                                  ),
+                                ),
+                              if (_mostrarPista && !_ronda.completada)
+                                Text(
+                                  widget.reto.pista,
+                                  style: TextStyle(
+                                    color: colores.onSecondaryContainer,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    if (_ronda.completada)
+                      FilledButton(
+                        onPressed: () => Navigator.of(context).pop(_ronda),
+                        child: const Text('Continuar'),
+                      )
+                    else if (!_mostrarPista)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: _abrirPista,
+                          icon: const Icon(Icons.lightbulb_outline),
+                          label: const Text('Ver pista'),
+                        ),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
