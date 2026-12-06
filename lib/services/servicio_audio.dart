@@ -112,6 +112,12 @@ class ServicioAudio {
     return recursos.contains(rutaLocal) ? rutaLocal : archivo;
   }
 
+  /// Carga archivos en la misma caché que se usa durante la reproducción.
+  Future<void> precargar(Iterable<String> archivos) async {
+    final rutas = await Future.wait(archivos.toSet().map(_rutaRecurso));
+    await _reproductor.audioCache.loadAll(rutas);
+  }
+
   Future<void> detener() => _encolar(_detenerPista);
 
   Future<void> _detenerPista() {

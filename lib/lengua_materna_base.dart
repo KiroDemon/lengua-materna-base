@@ -10,3 +10,5 @@ export 'state/control_actividad.dart';
 export 'widget/componentes_actividad.dart';
 export 'models/dialogos_guia.dart';
 export 'widget/boton_taller_jurasico.dart';
+export 'screens/carga_taller_jurasico.dart';
+export 'screens/menu_taller_jurasico.dart';

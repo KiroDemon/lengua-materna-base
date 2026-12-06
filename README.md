@@ -11,7 +11,7 @@ flutter pub get
 flutter run -d windows
 ```
 
-Entra en **Jugar ejemplo**. La consigna se reproduce al abrir el reto. Usa **Repetir consigna** para volver a oírla o el icono de bocina para **Silenciar audio**. Luego elige **Gato** para escuchar el reintento, toca **Escuchar pista** y después elige **Mesa** para oír la victoria. Prueba **Pausar actividad** mientras se escucha la voz. **Continuar** regresa a la pantalla de inicio del ejemplo.
+La pantalla inicial carga los recursos. Cuando aparezca el menú, pulsa **Palabras con M**. La consigna se reproduce al abrir el reto. Usa **Repetir consigna** para volver a oírla o el icono de bocina para **Silenciar audio**. Luego elige **Gato** para escuchar el reintento, toca **Escuchar pista** y después elige **Mesa** para oír la victoria. Prueba **Pausar actividad** mientras se escucha la voz. **Continuar** regresa a la pantalla de inicio del ejemplo.
 
 La aplicación de Windows abre en una ventana vertical y se puede redimensionar. El mismo ejemplo está diseñado para un celular en vertical. Conecta un Android con depuración USB o abre un emulador y ejecuta `flutter run` desde la raíz del proyecto. En Chrome puedes probar el espacio de un teléfono con la vista de dispositivos.
 
@@ -79,7 +79,13 @@ BotonTallerJurasico(
 
 Cambia `PersonajeJurasico.raptor` por el personaje que eligió tu equipo. El botón abre la pantalla modular y conecta los dos sprites y las frases grabadas de reintento, acierto y victoria. Al reproducir una voz, la boca alterna entre las dos poses. El equipo aporta la consigna y la pista de su reto. Puede pasar texto y grabación a los métodos de cada evento para personalizar las frases.
 
-En el propio repositorio, el botón recibe `arte: const TemaJurasico()`. Si lo usas como dependencia, el botón y el logo ya buscan sus recursos en el paquete. Para recuperar la ronda al volver al menú, pasa un callback `alCerrar`. El ejemplo de Windows permite probar los siete personajes desde **Guía**.
+En el propio repositorio, el botón recibe `arte: const TemaJurasico()`. Si lo usas como dependencia, el botón y el logo ya buscan sus recursos en el paquete. Para recuperar la ronda al volver al menú, pasa un callback `alCerrar`. El programa elige el guía al configurar cada botón. El menú muestra el logo y un botón por juego.
+
+Si tu aplicación va a mostrar varios juegos, agrupa sus botones con
+`MenuTallerJurasico(juegos: [botonDeMemorama, botonDePreguntas])`. Para cargar
+los recursos antes de mostrar ese menú, usa `CargaTallerJurasico` y pásale
+las imágenes adicionales y la función para precargar los audios. El ejemplo
+configura al triceratops en `lib/screens/inicio_ejemplo.dart`.
 
 ## Usar las piezas por separado
 
@@ -146,7 +152,7 @@ Pasa `actividad` a tu tablero, a un botón o a la función que revisa tus reglas
 
 La base incluye frases para error, acierto y victoria. Puedes personalizar el texto y elegir la grabación de cada evento. La consigna, la pista y la respuesta se colocan con `piezas.consigna()`, `piezas.pista()` y `piezas.respuesta()`. También puedes leer esos textos y dibujarlos con tu propio widget. En el modo modular, equivocarse reproduce el mensaje de reintento y el juego decide cuándo llamar a la pista.
 
-El catálogo incluye **triceratops, pteranodón, espinosaurio, cuidadora, T. rex, parasaurolophus y raptor**. La pose cambia mientras suena una voz y vuelve a la normal al parar o silenciar el audio. Si el equipo tiene sus dos PNG, pásalos con `SpriteGuia(normal: 'ruta_normal.png', hablando: 'ruta_hablando.png')`. Puedes cambiar el personaje en el propio tablero con `piezas.sprite(personaje: otroSprite)`. En el ejemplo, usa el selector **Guía** antes de empezar.
+El catálogo incluye **triceratops, pteranodón, espinosaurio, cuidadora, T. rex, parasaurolophus y raptor**. La pose cambia mientras suena una voz y vuelve a la normal al parar o silenciar el audio. Si el equipo tiene sus dos PNG, pásalos con `SpriteGuia(normal: 'ruta_normal.png', hablando: 'ruta_hablando.png')`. Puedes cambiar el personaje en el propio tablero con `piezas.sprite(personaje: otroSprite)`. En el ejemplo, el guía se define al registrar el botón del juego.
 
 La pantalla lista de la base también se puede usar con `PantallaActividad(construirJuego: ...)`.
 
