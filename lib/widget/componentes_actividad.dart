@@ -47,18 +47,31 @@ class ComponentesActividad {
   Widget consigna({TextStyle? estilo}) =>
       Text(consignaEscrita, style: estilo, textAlign: TextAlign.center);
 
-  Widget pista({TextStyle? estilo}) {
-    final texto = pistaEscrita;
-    return texto == null
-        ? const SizedBox.shrink()
-        : Semantics(liveRegion: true, child: Text(texto, style: estilo));
-  }
+  /// La visibilidad la decide el tablero. El texto de la pista se conserva.
+  Widget pista({TextStyle? estilo, bool visible = true, bool animar = false}) =>
+      _textoDeAyuda(visible ? pistaEscrita : null, estilo, animar);
 
-  Widget respuesta({TextStyle? estilo}) {
-    final texto = mensaje;
-    return texto == null
+  Widget respuesta({
+    TextStyle? estilo,
+    bool visible = true,
+    bool animar = false,
+  }) => _textoDeAyuda(visible ? mensaje : null, estilo, animar);
+
+  Widget _textoDeAyuda(String? texto, TextStyle? estilo, bool animar) {
+    final contenido = texto == null
         ? const SizedBox.shrink()
-        : Semantics(liveRegion: true, child: Text(texto, style: estilo));
+        : Semantics(
+            key: ValueKey(texto),
+            liveRegion: true,
+            child: Text(texto, style: estilo),
+          );
+    if (!animar) return contenido;
+
+    const duracion = Duration(milliseconds: 180);
+    return AnimatedSize(
+      duration: duracion,
+      child: AnimatedSwitcher(duration: duracion, child: contenido),
+    );
   }
 
   Widget botonAudio({double tamano = 48}) {

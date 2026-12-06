@@ -190,8 +190,8 @@ void main() {
                   bottom: 12,
                   child: Column(
                     children: [
-                      piezas.respuesta(),
-                      piezas.pista(),
+                      piezas.respuesta(animar: true),
+                      piezas.pista(animar: true, visible: actividad.jugando),
                       piezas.botonAudio(tamano: 36),
                     ],
                   ),
@@ -232,6 +232,8 @@ void main() {
     expect(find.text('Mira la primera tarjeta.'), findsNothing);
 
     control.pista(texto: 'Busca el mismo comienzo.', audio: 'pista.mp3');
+    await tester.pump();
+    expect(tester.hasRunningAnimations, isTrue);
     await tester.pumpAndSettle();
     expect(find.text('Busca el mismo comienzo.'), findsOneWidget);
     expect(control.ronda.pistasMostradas, 1);
@@ -241,8 +243,12 @@ void main() {
     expect(control.jugando, isTrue);
 
     control.ganar(mensaje: '¡Encontraste todas!', audio: 'victoria.mp3');
+    await tester.pump();
+    expect(tester.hasRunningAnimations, isTrue);
     await tester.pumpAndSettle();
     expect(find.text('¡Encontraste todas!'), findsOneWidget);
+    expect(find.text('Busca el mismo comienzo.'), findsNothing);
+    expect(control.ronda.pistasMostradas, 1);
     expect(control.jugando, isFalse);
     expect(audio.llamadas, [
       'reintento.mp3',
