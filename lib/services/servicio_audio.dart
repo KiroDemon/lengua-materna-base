@@ -1,24 +1,45 @@
+import 'dart:async';
+
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// Reproduce una pista a la vez para mantener clara la voz del dinosaurio.
 class ServicioAudio {
   ServicioAudio({
     this.audioConsigna,
-    this.audioAcierto = 'packages/lengua_materna_base/assets/audio/acierto.wav',
+    this.audioAcierto = _aciertoIncluido,
     this.audioReintento =
         'packages/lengua_materna_base/assets/audio/reintento.wav',
   }) {
     _reproductor.audioCache = AudioCache(prefix: '');
+    _estados = _reproductor.onPlayerStateChanged.listen(
+      (_) => _actualizarVoz(),
+    );
   }
 
   static const _prefijoPaquete = 'packages/lengua_materna_base/';
+  static const _aciertoIncluido = '${_prefijoPaquete}assets/audio/acierto.wav';
   static final _manifiesto = AssetManifest.loadFromAssetBundle(rootBundle);
 
   final String? audioConsigna;
   final String audioAcierto;
   final String audioReintento;
   final AudioPlayer _reproductor = AudioPlayer();
+  final _hablando = ValueNotifier(false);
+  late final StreamSubscription<PlayerState> _estados;
+  bool _reproduceVoz = false;
+
+  ValueListenable<bool> get hablando => _hablando;
+
+  void _actualizarVoz() {
+    if (_cerrado) return;
+    _hablando.value =
+        _reproduceVoz &&
+        !_silenciado &&
+        _reproductor.state == PlayerState.playing;
+  }
+
   Future<void> _pendiente = Future<void>.value();
   bool _pausado = false;
   bool _cerrado = false;
@@ -31,6 +52,7 @@ class ServicioAudio {
   Future<void> cambiarSilencio(bool silenciado) async {
     if (_cerrado || _silenciado == silenciado) return;
     _silenciado = silenciado;
+    _actualizarVoz();
     if (!silenciado) return;
     _revisionSonido++;
     await detener();
@@ -45,11 +67,28 @@ class ServicioAudio {
     await reproducirLinea(archivo);
   }
 
-  Future<void> reproducirAcierto() => reproducirLinea(audioAcierto);
+  Future<void> reproducirAcierto() =>
+      _reproducir(audioAcierto, voz: audioAcierto != _aciertoIncluido);
   Future<void> reproducirReintento() => reproducirLinea(audioReintento);
 
+  Future<void> reproducirAvance() => reproducirLinea(
+    audioAcierto == _aciertoIncluido
+        ? '${_prefijoPaquete}assets/audio/aciertos/sigue_asi.mp3'
+        : audioAcierto,
+  );
+
+  Future<void> reproducirVictoria() => reproducirLinea(
+    '${_prefijoPaquete}assets/audio/victorias/reto_completado.mp3',
+  );
+
   /// Reproduce desde el inicio un archivo incluido en los assets del juego.
-  Future<void> reproducirLinea(String archivo) async {
+  Future<void> reproducirLinea(String archivo) =>
+      _reproducir(archivo, voz: true);
+
+  Future<void> reproducirEfecto(String archivo) =>
+      _reproducir(archivo, voz: false);
+
+  Future<void> _reproducir(String archivo, {required bool voz}) async {
     if (_silenciado) return;
     final revision = _revisionSonido;
     await _encolar(() async {
@@ -57,7 +96,9 @@ class ServicioAudio {
       await _detenerPista();
       final ruta = await _rutaRecurso(archivo);
       if (revision == _revisionSonido) {
+        _reproduceVoz = voz;
         await _reproductor.play(AssetSource(ruta));
+        _actualizarVoz();
       }
     });
   }
@@ -75,6 +116,8 @@ class ServicioAudio {
 
   Future<void> _detenerPista() {
     _pausado = false;
+    _reproduceVoz = false;
+    _actualizarVoz();
     return _reproductor.stop();
   }
 
@@ -103,7 +146,11 @@ class ServicioAudio {
   Future<void> cerrar() {
     if (_cerrado) return _pendiente;
     _cerrado = true;
-    _pendiente = _pendiente.then((_) => _reproductor.dispose());
+    _pendiente = _pendiente.then((_) async {
+      await _estados.cancel();
+      _hablando.dispose();
+      await _reproductor.dispose();
+    });
     return _pendiente;
   }
 }

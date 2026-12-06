@@ -5,3 +5,6 @@ export 'state/ronda.dart';
 export 'theme/tema_lengua_materna.dart';
 export 'theme/tema_jurasico.dart';
 export 'widget/opcion_huevo.dart';
+export 'models/personaje_jurasico.dart';
+export 'state/control_actividad.dart';
+export 'widget/componentes_actividad.dart';

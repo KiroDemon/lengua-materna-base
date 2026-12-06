@@ -4,6 +4,10 @@ import 'package:lengua_materna_base/lengua_materna_base.dart';
 
 class _AudioDelEquipo extends Fake implements ServicioAudio {
   final llamadas = <String>[];
+  final habla = ValueNotifier(false);
+
+  @override
+  ValueNotifier<bool> get hablando => habla;
 
   @override
   bool silenciado = false;
@@ -21,6 +25,9 @@ class _AudioDelEquipo extends Fake implements ServicioAudio {
 
   @override
   Future<void> reproducirAcierto() => reproducirLinea('acierto');
+
+  @override
+  Future<void> reproducirAvance() => reproducirLinea('avance');
 
   @override
   Future<void> detener() async => llamadas.add('detener');
@@ -150,4 +157,94 @@ void main() {
       ]);
     },
   );
+
+  testWidgets('el modo modular permite decidir qué se muestra y cuándo', (
+    tester,
+  ) async {
+    final audio = _AudioDelEquipo();
+    addTearDown(audio.habla.dispose);
+    late ControlActividad control;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PantallaActividad.modular(
+          reto: const Reto(
+            titulo: 'Reto personalizado',
+            consigna: 'Encuentra las tarjetas iguales.',
+            audioConsigna: 'assets/audio/indicaciones/consigna.mp3',
+            pista: 'Mira la primera tarjeta.',
+          ),
+          guia: PersonajeJurasico.raptor.sprite(),
+          servicioAudio: audio,
+          reproducirConsignaAlEntrar: false,
+          construirActividad: (context, actividad, piezas) {
+            control = actividad;
+            return Stack(
+              children: [
+                Positioned(
+                  top: 5,
+                  right: 8,
+                  child: piezas.sprite(ancho: 60, alto: 74),
+                ),
+                Positioned(
+                  left: 15,
+                  bottom: 12,
+                  child: Column(
+                    children: [
+                      piezas.respuesta(),
+                      piezas.pista(),
+                      piezas.botonAudio(tamano: 36),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Pausar actividad'), findsOneWidget);
+    expect(find.text('Encuentra las tarjetas iguales.'), findsNothing);
+    expect(audio.llamadas, isEmpty);
+
+    Finder pose(String archivo) => find.byWidgetPredicate(
+      (widget) =>
+          widget is Image &&
+          widget.image is AssetImage &&
+          (widget.image as AssetImage).assetName.endsWith(archivo),
+    );
+
+    expect(pose('raptor_normal.png'), findsOneWidget);
+    audio.habla.value = true;
+    await tester.pumpAndSettle();
+    expect(pose('raptor_hablando.png'), findsOneWidget);
+    audio.habla.value = false;
+    await tester.pumpAndSettle();
+    expect(pose('raptor_normal.png'), findsOneWidget);
+
+    control.error(mensaje: 'Prueba otra tarjeta.', audio: 'reintento.mp3');
+    await tester.pumpAndSettle();
+    expect(find.text('Prueba otra tarjeta.'), findsOneWidget);
+    expect(find.text('Mira la primera tarjeta.'), findsNothing);
+
+    control.pista(texto: 'Busca el mismo comienzo.', audio: 'pista.mp3');
+    await tester.pumpAndSettle();
+    expect(find.text('Busca el mismo comienzo.'), findsOneWidget);
+    expect(control.ronda.pistasMostradas, 1);
+
+    control.acierto(mensaje: 'Encontraste una pareja.');
+    await tester.pumpAndSettle();
+    expect(control.jugando, isTrue);
+
+    control.ganar(mensaje: '¡Encontraste todas!', audio: 'victoria.mp3');
+    await tester.pumpAndSettle();
+    expect(find.text('¡Encontraste todas!'), findsOneWidget);
+    expect(control.jugando, isFalse);
+    expect(audio.llamadas, [
+      'reintento.mp3',
+      'pista.mp3',
+      'avance',
+      'victoria.mp3',
+    ]);
+  });
 }

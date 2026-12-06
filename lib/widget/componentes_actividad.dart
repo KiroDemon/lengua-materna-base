@@ -1,0 +1,127 @@
+import 'package:flutter/material.dart';
+
+import '../models/personaje_jurasico.dart';
+import '../services/servicio_audio.dart';
+import '../state/control_actividad.dart';
+import '../theme/tema_jurasico.dart';
+
+/// Piezas sin posición fija. El juego decide cuáles mostrar y dónde colocarlas.
+class ComponentesActividad {
+  const ComponentesActividad({
+    required this.control,
+    required this.audio,
+    required this.guia,
+    required this.consignaEscrita,
+    required this.pistaEscrita,
+    required this.mensaje,
+    required this.pistaGrabada,
+    required this.consignaIniciada,
+    this.arte,
+  });
+
+  final ControlActividad control;
+  final ServicioAudio audio;
+  final SpriteGuia guia;
+  final String consignaEscrita;
+  final String? pistaEscrita;
+  final String? mensaje;
+  final bool pistaGrabada;
+  final bool consignaIniciada;
+  final TemaJurasico? arte;
+
+  Widget sprite({double ancho = 96, double alto = 110, SpriteGuia? personaje}) {
+    final elegido = personaje ?? guia;
+    return SizedBox(
+      width: ancho,
+      height: alto,
+      child: ValueListenableBuilder<bool>(
+        valueListenable: audio.hablando,
+        builder: (context, hablando, _) => Image.asset(
+          hablando ? elegido.hablando : elegido.normal,
+          package: elegido.paquete,
+          fit: BoxFit.contain,
+          gaplessPlayback: true,
+          excludeFromSemantics: true,
+        ),
+      ),
+    );
+  }
+
+  Widget consigna({TextStyle? estilo}) =>
+      Text(consignaEscrita, style: estilo, textAlign: TextAlign.center);
+
+  Widget pista({TextStyle? estilo}) {
+    final texto = pistaEscrita;
+    return texto == null
+        ? const SizedBox.shrink()
+        : Semantics(liveRegion: true, child: Text(texto, style: estilo));
+  }
+
+  Widget respuesta({TextStyle? estilo}) {
+    final texto = mensaje;
+    return texto == null
+        ? const SizedBox.shrink()
+        : Semantics(liveRegion: true, child: Text(texto, style: estilo));
+  }
+
+  Widget botonAudio({double tamano = 48}) {
+    return _boton(
+      nombre: consignaIniciada ? 'Repetir consigna' : 'Escuchar consigna',
+      archivo: consignaIniciada ? 'reiniciar' : 'escuchar',
+      icono: Icons.volume_up_outlined,
+      tamano: tamano,
+      pulsar: control.jugando && !audio.silenciado
+          ? control.escucharConsigna
+          : null,
+    );
+  }
+
+  Widget botonPista({double tamano = 48}) {
+    final escuchar = pistaEscrita != null && pistaGrabada;
+    return _boton(
+      nombre: escuchar ? 'Escuchar pista' : 'Ver pista',
+      archivo: escuchar ? 'escuchar' : 'pista',
+      icono: escuchar ? Icons.volume_up_outlined : Icons.lightbulb_outline,
+      tamano: tamano,
+      pulsar: control.jugando ? () => control.pista() : null,
+    );
+  }
+
+  Widget botonContinuar({double tamano = 48}) {
+    return _boton(
+      nombre: 'Continuar',
+      archivo: 'continuar',
+      icono: Icons.arrow_forward,
+      tamano: tamano,
+      pulsar: control.ronda.completada ? control.continuar : null,
+    );
+  }
+
+  Widget _boton({
+    required String nombre,
+    required String archivo,
+    required IconData icono,
+    required double tamano,
+    required VoidCallback? pulsar,
+  }) {
+    return SizedBox.square(
+      dimension: tamano,
+      child: IconButton(
+        tooltip: nombre,
+        onPressed: pulsar,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(),
+        icon: Opacity(
+          opacity: pulsar == null ? 0.55 : 1,
+          child:
+              arte?.imagen(
+                'ui/boton_$archivo.png',
+                ancho: tamano,
+                alto: tamano,
+              ) ??
+              Icon(icono, size: tamano * 0.55),
+        ),
+      ),
+    );
+  }
+}

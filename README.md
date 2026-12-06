@@ -25,6 +25,7 @@ ProyectoFinal/
 │   ├── audio/
 │   │   ├── indicaciones/   Consignas de los retos
 │   │   ├── reintentos/     Frases que animan a volver a intentar
+│   │   ├── aciertos/       Frases para celebrar una jugada correcta
 │   │   ├── pistas/         Ayudas grabadas para resolver el reto
 │   │   ├── victorias/      Frases para celebrar que terminó el reto
 │   │   ├── eventos/        Bienvenidas y frases que activa el juego
@@ -46,6 +47,7 @@ flutter:
   assets:
     - assets/audio/indicaciones/
     - assets/audio/reintentos/
+    - assets/audio/aciertos/
     - assets/audio/pistas/
     - assets/audio/victorias/
     - assets/audio/eventos/
@@ -59,6 +61,75 @@ flutter:
 ## Usar el diseño jurásico en otro juego
 
 Al usar la base como dependencia, crea `const arte = TemaJurasico(paquete: 'lengua_materna_base');` y pasa `temaJurasico: arte` a `PantallaActividad`. Así se muestran el fondo, el dinosaurio y los botones del kit. En un proyecto que tenga los PNG en sus propias carpetas, puedes usar `const TemaJurasico()`. El widget `OpcionHuevo` agrega letras o palabras sobre cada huevo. Para usar la misma tipografía, pasa `fuente: arte.fuente` a `temaLenguaMaterna()`.
+
+## Usar las piezas por separado
+
+`PantallaActividad.modular` mantiene arriba el título, la salida, el silencio y la pausa. Dentro de `construirActividad` puedes usar `Stack`, `Row`, `Column` o tu propio tablero. Tú eliges qué piezas aparecen, sus tamaños y su posición.
+
+```dart
+const arte = TemaJurasico(paquete: 'lengua_materna_base');
+
+PantallaActividad.modular(
+  reto: miReto,
+  temaJurasico: arte,
+  guia: PersonajeJurasico.raptor.sprite(paquete: arte.paquete),
+  construirActividad: (context, actividad, piezas) {
+    return Stack(
+      children: [
+        Positioned(
+          top: 12,
+          right: 12,
+          child: piezas.sprite(ancho: 90, alto: 110),
+        ),
+        Positioned(
+          top: 12,
+          left: 12,
+          child: piezas.botonAudio(tamano: 44),
+        ),
+        Positioned(
+          left: 12,
+          bottom: 16,
+          child: piezas.pista(estilo: const TextStyle(fontSize: 14)),
+        ),
+        Center(
+          child: FilledButton(
+            onPressed: actividad.jugando
+                ? () => actividad.ganar(mensaje: '¡Encontraste la última palabra!')
+                : null,
+            child: const Text('Completar reto'),
+          ),
+        ),
+        Positioned(
+          right: 12,
+          bottom: 16,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              piezas.respuesta(),
+              if (actividad.ronda.completada) piezas.botonContinuar(),
+            ],
+          ),
+        ),
+      ],
+    );
+  },
+)
+```
+
+Pasa `actividad` a tu tablero, a un botón o a la función que revisa tus reglas. Estas llamadas sirven desde cualquier evento mientras el reto esté abierto:
+
+| Cuándo | Qué llamas |
+| --- | --- |
+| Cuando falla una jugada | `actividad.error(mensaje: 'Prueba otra tarjeta.')` |
+| Cuando encuentra una pareja y quedan más | `actividad.acierto()` |
+| Cuando se cumple la condición que definió tu equipo | `actividad.ganar(audio: 'assets/audio/victorias/terminado.mp3')` |
+| Cuando quieres ofrecer ayuda | `actividad.pista(texto: 'Busca la que empieza igual.', audio: 'assets/audio/pistas/mismo_inicio.mp3')` |
+
+La base incluye frases para error, acierto y victoria. Puedes personalizar el texto y elegir la grabación de cada evento. La consigna, la pista y la respuesta se colocan con `piezas.consigna()`, `piezas.pista()` y `piezas.respuesta()`. También puedes leer esos textos y dibujarlos con tu propio widget. En el modo modular, equivocarse reproduce el mensaje de reintento y el juego decide cuándo llamar a la pista.
+
+El catálogo incluye **triceratops, pteranodón, espinosaurio, cuidadora, T. rex, parasaurolophus y raptor**. La pose cambia mientras suena una voz y vuelve a la normal al parar o silenciar el audio. Si el equipo tiene sus dos PNG, pásalos con `SpriteGuia(normal: 'ruta_normal.png', hablando: 'ruta_hablando.png')`. Puedes cambiar el personaje en el propio tablero con `piezas.sprite(personaje: otroSprite)`. En el ejemplo, usa el selector **Guía** antes de empezar.
+
+La pantalla lista de la base también se puede usar con `PantallaActividad(construirJuego: ...)`.
 
 ## Cambiar el dinosaurio, la voz y los colores
 

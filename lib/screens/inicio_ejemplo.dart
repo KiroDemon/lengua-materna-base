@@ -2,10 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../models/personaje_jurasico.dart';
 import '../models/reto.dart';
 import '../services/servicio_audio.dart';
+import '../state/control_actividad.dart';
 import '../state/ronda.dart';
 import '../theme/tema_jurasico.dart';
+import '../widget/componentes_actividad.dart';
 import '../widget/opcion_huevo.dart';
 import 'pantalla_actividad.dart';
 
@@ -30,6 +33,7 @@ class InicioEjemplo extends StatefulWidget {
 
 class _InicioEjemploState extends State<InicioEjemplo> {
   ServicioAudio? _audio;
+  PersonajeJurasico _personaje = PersonajeJurasico.triceratops;
 
   @override
   void dispose() {
@@ -41,16 +45,16 @@ class _InicioEjemploState extends State<InicioEjemplo> {
     final audio = _audio ??= ServicioAudio();
     final ronda = await Navigator.of(context).push<Ronda>(
       MaterialPageRoute(
-        builder: (context) => PantallaActividad(
+        builder: (context) => PantallaActividad.modular(
           reto: _reto,
           servicioAudio: audio,
           temaJurasico: widget.arte,
-          construirJuego: (context, informarIntento, jugando) =>
-              _JuegoDePreguntas(
-                arte: widget.arte,
-                informarIntento: informarIntento,
-                jugando: jugando,
-              ),
+          guia: _personaje.sprite(paquete: widget.arte.paquete),
+          construirActividad: (context, actividad, piezas) => _JuegoDePreguntas(
+            arte: widget.arte,
+            actividad: actividad,
+            piezas: piezas,
+          ),
         ),
       ),
     );
@@ -83,10 +87,13 @@ class _InicioEjemploState extends State<InicioEjemplo> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        arte.imagen(
-                          'characters/dinosaurio_guia.png',
-                          ancho: 172,
-                          alto: 215,
+                        Image.asset(
+                          _personaje.sprite().normal,
+                          package: arte.paquete,
+                          width: 142,
+                          height: 178,
+                          fit: BoxFit.contain,
+                          excludeFromSemantics: true,
                         ),
                         const SizedBox(height: 12),
                         Text(
@@ -105,7 +112,24 @@ class _InicioEjemploState extends State<InicioEjemplo> {
                             color: TemaJurasico.tinta,
                           ),
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 18),
+                        DropdownButtonFormField<PersonajeJurasico>(
+                          initialValue: _personaje,
+                          decoration: const InputDecoration(labelText: 'Guía'),
+                          items: [
+                            for (final personaje in PersonajeJurasico.values)
+                              DropdownMenuItem(
+                                value: personaje,
+                                child: Text(personaje.nombre),
+                              ),
+                          ],
+                          onChanged: (personaje) {
+                            if (personaje != null) {
+                              setState(() => _personaje = personaje);
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 18),
                         FilledButton.icon(
                           onPressed: _abrirEjemplo,
                           icon: arte.imagen(
@@ -131,36 +155,112 @@ class _InicioEjemploState extends State<InicioEjemplo> {
 class _JuegoDePreguntas extends StatelessWidget {
   const _JuegoDePreguntas({
     required this.arte,
-    required this.informarIntento,
-    required this.jugando,
+    required this.actividad,
+    required this.piezas,
   });
 
   final TemaJurasico arte;
-  final ValueChanged<ResultadoIntento> informarIntento;
-  final bool jugando;
+  final ControlActividad actividad;
+  final ComponentesActividad piezas;
 
   @override
   Widget build(BuildContext context) {
-    const opciones = [
-      ('Gato', 'huevo_turquesa.png', ResultadoIntento.reintento),
-      ('Mesa', 'huevo_durazno.png', ResultadoIntento.retoCompletado),
-      ('Sol', 'huevo_lila.png', ResultadoIntento.reintento),
-    ];
-    return Row(
-      children: [
-        for (final (palabra, huevo, resultado) in opciones)
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3),
-              child: OpcionHuevo(
-                arte: arte,
-                archivo: huevo,
-                texto: palabra,
-                onPressed: jugando ? () => informarIntento(resultado) : null,
+    const texto = TextStyle(color: TemaJurasico.tinta, fontSize: 16);
+    final jugando = actividad.jugando;
+    final mostrarAyuda = piezas.pistaEscrita != null || piezas.mensaje != null;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(12),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Card(
+                color: TemaJurasico.crema.withAlpha(228),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    children: [
+                      piezas.sprite(ancho: 82, alto: 100),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            piezas.consigna(estilo: texto),
+                            const SizedBox(height: 4),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                piezas.botonAudio(tamano: 42),
+                                piezas.botonPista(tamano: 42),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  _opcion(
+                    'Gato',
+                    'huevo_turquesa.png',
+                    jugando ? actividad.error : null,
+                  ),
+                  _opcion(
+                    'Mesa',
+                    'huevo_durazno.png',
+                    jugando ? actividad.ganar : null,
+                  ),
+                  _opcion(
+                    'Sol',
+                    'huevo_lila.png',
+                    jugando ? actividad.error : null,
+                  ),
+                ],
+              ),
+              if (mostrarAyuda)
+                Card(
+                  color: TemaJurasico.crema,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        piezas.respuesta(estilo: texto),
+                        if (jugando) piezas.pista(estilo: texto),
+                      ],
+                    ),
+                  ),
+                ),
+              if (actividad.ronda.completada)
+                Center(child: piezas.botonContinuar(tamano: 52)),
+            ],
           ),
-      ],
+        ),
+      ),
     );
   }
+
+  Widget _opcion(String palabra, String huevo, VoidCallback? pulsar) =>
+      Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: OpcionHuevo(
+            arte: arte,
+            archivo: huevo,
+            texto: palabra,
+            onPressed: pulsar,
+          ),
+        ),
+      );
 }

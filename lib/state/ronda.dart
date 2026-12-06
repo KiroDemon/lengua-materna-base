@@ -22,10 +22,10 @@ class Ronda {
   bool get pausada => _pausada;
   bool get completada => _completada;
 
-  bool get _enCurso => !_pausada && !_completada && !_cerrada;
+  bool get enCurso => !_pausada && !_completada && !_cerrada;
 
   bool registrarIntento(ResultadoIntento resultado) {
-    if (!_enCurso) return false;
+    if (!enCurso) return false;
     _intentos.add(Intento(resultado, tiempoActivo));
     if (resultado == ResultadoIntento.retoCompletado) {
       _completada = true;
@@ -35,11 +35,11 @@ class Ronda {
   }
 
   void registrarPista() {
-    if (_enCurso) _pistasMostradas++;
+    if (enCurso) _pistasMostradas++;
   }
 
   void pausar() {
-    if (!_enCurso) return;
+    if (!enCurso) return;
     _pausada = true;
     _reloj.stop();
   }

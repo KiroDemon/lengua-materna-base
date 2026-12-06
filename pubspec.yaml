@@ -23,6 +23,7 @@ flutter:
     - assets/audio/
     - assets/audio/indicaciones/
     - assets/audio/reintentos/
+    - assets/audio/aciertos/
     - assets/audio/pistas/
     - assets/audio/victorias/
     - assets/audio/eventos/

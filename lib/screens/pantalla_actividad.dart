@@ -2,10 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../models/personaje_jurasico.dart';
 import '../models/reto.dart';
 import '../services/servicio_audio.dart';
+import '../state/control_actividad.dart';
 import '../state/ronda.dart';
 import '../theme/tema_jurasico.dart';
+import '../widget/componentes_actividad.dart';
 
 typedef ConstructorJuego =
     Widget Function(
@@ -14,20 +17,41 @@ typedef ConstructorJuego =
       bool jugando,
     );
 
-/// Presenta la consigna y deja que cada equipo defina qué y cómo se juega.
+typedef ConstructorActividad =
+    Widget Function(
+      BuildContext context,
+      ControlActividad actividad,
+      ComponentesActividad piezas,
+    );
+
+/// Encabezado común para los juegos, con una actividad lista o un cuerpo modular.
 class PantallaActividad extends StatefulWidget {
   const PantallaActividad({
     super.key,
     required this.reto,
-    required this.construirJuego,
+    required ConstructorJuego this.construirJuego,
     this.dinosaurio,
     this.temaJurasico,
     this.servicioAudio,
     this.reproducirConsignaAlEntrar = true,
-  });
+  }) : construirActividad = null,
+       guia = null;
+
+  const PantallaActividad.modular({
+    super.key,
+    required this.reto,
+    required ConstructorActividad this.construirActividad,
+    this.guia,
+    this.temaJurasico,
+    this.servicioAudio,
+    this.reproducirConsignaAlEntrar = true,
+  }) : construirJuego = null,
+       dinosaurio = null;
 
   final Reto reto;
-  final ConstructorJuego construirJuego;
+  final ConstructorJuego? construirJuego;
+  final ConstructorActividad? construirActividad;
+  final SpriteGuia? guia;
   final Widget? dinosaurio;
 
   /// Vista opcional con las ilustraciones y controles de la base.
@@ -50,9 +74,17 @@ class _PantallaActividadState extends State<PantallaActividad> {
       widget.servicioAudio ?? (_servicioAudio ??= ServicioAudio());
   final _ronda = Ronda();
   bool _consignaIniciada = false;
-  bool _mostrarPista = false;
+  String? _pistaVisible;
+  String? _audioPistaVisible;
+  late final _control = ControlActividad(
+    ronda: _ronda,
+    responder: _informarIntento,
+    pista: _abrirPista,
+    escucharConsigna: _escuchar,
+    continuar: _continuar,
+  );
   bool _falloAudio = false;
-  ResultadoIntento? _ultimoResultado;
+  String? _mensaje;
 
   bool get _silenciado =>
       (widget.servicioAudio ?? _servicioAudio)?.silenciado ?? false;
@@ -80,7 +112,7 @@ class _PantallaActividadState extends State<PantallaActividad> {
   }
 
   void _escuchar({bool automatica = false}) {
-    if (_silenciado || _ronda.pausada || _ronda.completada) return;
+    if (_silenciado || !_ronda.enCurso) return;
     unawaited(
       _usarAudio(() async {
         await _audio.reproducirLinea(widget.reto.audioConsigna);
@@ -107,41 +139,117 @@ class _PantallaActividadState extends State<PantallaActividad> {
     }
   }
 
-  void _abrirPista() {
-    if (!_mostrarPista) {
-      setState(() {
-        _mostrarPista = true;
-        _ronda.registrarPista();
-      });
-    }
-    final archivo = widget.reto.audioPista;
+  void _abrirPista({String? texto, String? audio}) {
+    if (!mounted || !_ronda.enCurso) return;
+    final pista = texto ?? _pistaVisible ?? widget.reto.pista;
+    final archivo =
+        audio ??
+        (texto == null
+            ? (_pistaVisible == null
+                  ? widget.reto.audioPista
+                  : _audioPistaVisible)
+            : null);
+    setState(() {
+      if (pista != _pistaVisible) _ronda.registrarPista();
+      _pistaVisible = pista;
+      _audioPistaVisible = archivo;
+    });
     if (archivo != null) {
       unawaited(_usarAudio(() => _audio.reproducirLinea(archivo)));
     }
   }
 
-  void _informarIntento(ResultadoIntento resultado) {
+  void _informarIntento(
+    ResultadoIntento resultado, {
+    String? mensaje,
+    String? audio,
+  }) {
     if (!mounted || !_ronda.registrarIntento(resultado)) return;
     setState(() {
-      _ultimoResultado = resultado;
-      if (resultado == ResultadoIntento.reintento && !_mostrarPista) {
-        _mostrarPista = true;
+      _mensaje =
+          mensaje ??
+          switch (resultado) {
+            ResultadoIntento.reintento => '¡Puedes intentarlo otra vez!',
+            ResultadoIntento.avance => '¡Muy bien! Sigue así.',
+            ResultadoIntento.retoCompletado =>
+              '¡Muy bien! Completaste el reto.',
+          };
+      if (widget.construirActividad == null &&
+          resultado == ResultadoIntento.reintento &&
+          _pistaVisible == null) {
+        _pistaVisible = widget.reto.pista;
+        _audioPistaVisible = widget.reto.audioPista;
         _ronda.registrarPista();
       }
     });
-    final archivo = switch (resultado) {
-      ResultadoIntento.reintento => widget.reto.audioReintento,
-      ResultadoIntento.retoCompletado => widget.reto.audioVictoria,
-      ResultadoIntento.avance => null,
+    final archivo =
+        audio ??
+        switch (resultado) {
+          ResultadoIntento.reintento => widget.reto.audioReintento,
+          ResultadoIntento.retoCompletado => widget.reto.audioVictoria,
+          ResultadoIntento.avance => null,
+        };
+    final modular = widget.construirActividad != null;
+    final reproducirPorDefecto = switch (resultado) {
+      ResultadoIntento.reintento => _audio.reproducirReintento,
+      ResultadoIntento.avance when modular => _audio.reproducirAvance,
+      ResultadoIntento.retoCompletado when modular => _audio.reproducirVictoria,
+      _ => _audio.reproducirAcierto,
     };
-    final reproducirPorDefecto = resultado == ResultadoIntento.reintento
-        ? _audio.reproducirReintento
-        : _audio.reproducirAcierto;
     unawaited(
       _usarAudio(
         archivo == null
             ? reproducirPorDefecto
             : () => _audio.reproducirLinea(archivo),
+      ),
+    );
+  }
+
+  void _continuar() {
+    if (mounted &&
+        _ronda.completada &&
+        ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.of(context).pop(_ronda);
+    }
+  }
+
+  Widget _contenidoModular(
+    BuildContext context,
+    ConstructorActividad construir,
+  ) {
+    final juego = construir(
+      context,
+      _control,
+      ComponentesActividad(
+        control: _control,
+        audio: _audio,
+        guia:
+            widget.guia ??
+            PersonajeJurasico.triceratops.sprite(
+              paquete: widget.temaJurasico?.paquete,
+            ),
+        consignaEscrita: widget.reto.consigna,
+        pistaEscrita: _pistaVisible,
+        mensaje: _mensaje,
+        consignaIniciada: _consignaIniciada,
+        pistaGrabada: _audioPistaVisible != null,
+        arte: widget.temaJurasico,
+      ),
+    );
+    if (!_ronda.pausada) return SafeArea(child: juego);
+    return SafeArea(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ExcludeFocus(child: ExcludeSemantics(child: juego)),
+          const ModalBarrier(dismissible: false, color: Colors.black38),
+          Center(
+            child: FilledButton(
+              onPressed: _alternarPausa,
+              child: const Text('Seguir jugando'),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -199,166 +307,173 @@ class _PantallaActividadState extends State<PantallaActividad> {
     final arte = widget.temaJurasico;
     final bloqueada = _ronda.pausada || _ronda.completada;
     final silenciado = _silenciado;
-    final mensaje = switch (_ultimoResultado) {
-      ResultadoIntento.reintento => '¡Puedes intentarlo otra vez!',
-      ResultadoIntento.avance => '¡Muy bien! Sigue así.',
-      ResultadoIntento.retoCompletado => '¡Muy bien! Completaste el reto.',
-      null => null,
-    };
-
-    final contenido = SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Card(
-                  color: arte == null
-                      ? colores.primaryContainer
-                      : TemaJurasico.crema.withAlpha(224),
-                  margin: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: [
-                        SizedBox(
-                          width: arte == null ? 80 : 110,
-                          height: arte == null ? 80 : 138,
-                          child:
-                              widget.dinosaurio ??
-                              arte?.imagen('characters/dinosaurio_guia.png') ??
-                              const Center(
-                                child: ExcludeSemantics(
-                                  child: Text(
-                                    '🦕',
-                                    style: TextStyle(fontSize: 56),
-                                  ),
+    final mensaje = _mensaje;
+    final pista = _pistaVisible;
+    final construir = widget.construirActividad;
+    final contenido = construir != null
+        ? _contenidoModular(context, construir)
+        : SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Card(
+                        color: arte == null
+                            ? colores.primaryContainer
+                            : TemaJurasico.crema.withAlpha(224),
+                        margin: EdgeInsets.zero,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            children: [
+                              SizedBox(
+                                width: arte == null ? 80 : 110,
+                                height: arte == null ? 80 : 138,
+                                child:
+                                    widget.dinosaurio ??
+                                    arte?.imagen(
+                                      'characters/dinosaurio_guia.png',
+                                    ) ??
+                                    const Center(
+                                      child: ExcludeSemantics(
+                                        child: Text(
+                                          '🦕',
+                                          style: TextStyle(fontSize: 56),
+                                        ),
+                                      ),
+                                    ),
+                              ),
+                              const SizedBox(height: 10),
+                              _consigna(tema, arte),
+                              const SizedBox(height: 16),
+                              FilledButton.tonalIcon(
+                                onPressed: bloqueada || silenciado
+                                    ? null
+                                    : _escuchar,
+                                icon: _icono(
+                                  _consignaIniciada ? 'reiniciar' : 'escuchar',
+                                  Icons.volume_up_outlined,
+                                  tamano: 29,
+                                ),
+                                label: Text(
+                                  _consignaIniciada
+                                      ? 'Repetir consigna'
+                                      : 'Escuchar consigna',
                                 ),
                               ),
-                        ),
-                        const SizedBox(height: 10),
-                        _consigna(tema, arte),
-                        const SizedBox(height: 16),
-                        FilledButton.tonalIcon(
-                          onPressed: bloqueada || silenciado ? null : _escuchar,
-                          icon: _icono(
-                            _consignaIniciada ? 'reiniciar' : 'escuchar',
-                            Icons.volume_up_outlined,
-                            tamano: 29,
+                            ],
                           ),
-                          label: Text(
-                            _consignaIniciada
-                                ? 'Repetir consigna'
-                                : 'Escuchar consigna',
+                        ),
+                      ),
+                      if (_falloAudio) ...[
+                        const SizedBox(height: 12),
+                        Semantics(
+                          liveRegion: true,
+                          child: const Text(
+                            'El audio no está disponible. Puedes leer la consigna.',
                           ),
                         ),
                       ],
-                    ),
+                      const SizedBox(height: 16),
+                      if (_ronda.pausada)
+                        FilledButton.icon(
+                          onPressed: _alternarPausa,
+                          icon: _icono(
+                            'reanudar',
+                            Icons.play_arrow,
+                            tamano: 29,
+                          ),
+                          label: const Text('Seguir jugando'),
+                        ),
+                      Offstage(
+                        offstage: _ronda.pausada,
+                        child: ExcludeFocus(
+                          excluding: bloqueada,
+                          child: IgnorePointer(
+                            ignoring: bloqueada,
+                            child: widget.construirJuego!(
+                              context,
+                              _informarIntento,
+                              !bloqueada,
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (!_ronda.pausada) ...[
+                        if (pista != null || mensaje != null) ...[
+                          const SizedBox(height: 16),
+                          Semantics(
+                            liveRegion: true,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: colores.secondaryContainer,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (mensaje != null)
+                                    Text(
+                                      mensaje,
+                                      style: tema.textTheme.titleMedium
+                                          ?.copyWith(
+                                            color: colores.onSecondaryContainer,
+                                          ),
+                                    ),
+                                  if (pista != null && !_ronda.completada)
+                                    Text(
+                                      pista,
+                                      style: TextStyle(
+                                        color: colores.onSecondaryContainer,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        if (_ronda.completada)
+                          FilledButton.icon(
+                            onPressed: _continuar,
+                            icon: _icono(
+                              'continuar',
+                              Icons.arrow_forward,
+                              tamano: 29,
+                            ),
+                            label: const Text('Continuar'),
+                          )
+                        else if (pista == null ||
+                            (!silenciado && _audioPistaVisible != null))
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: _abrirPista,
+                              icon: _icono(
+                                pista != null ? 'escuchar' : 'pista',
+                                pista != null
+                                    ? Icons.volume_up_outlined
+                                    : Icons.lightbulb_outline,
+                                tamano: 29,
+                              ),
+                              label: Text(
+                                pista != null ? 'Escuchar pista' : 'Ver pista',
+                              ),
+                            ),
+                          ),
+                      ],
+                    ],
                   ),
                 ),
-                if (_falloAudio) ...[
-                  const SizedBox(height: 12),
-                  Semantics(
-                    liveRegion: true,
-                    child: const Text(
-                      'El audio no está disponible. Puedes leer la consigna.',
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 16),
-                if (_ronda.pausada)
-                  FilledButton.icon(
-                    onPressed: _alternarPausa,
-                    icon: _icono('reanudar', Icons.play_arrow, tamano: 29),
-                    label: const Text('Seguir jugando'),
-                  ),
-                Offstage(
-                  offstage: _ronda.pausada,
-                  child: ExcludeFocus(
-                    excluding: bloqueada,
-                    child: IgnorePointer(
-                      ignoring: bloqueada,
-                      child: widget.construirJuego(
-                        context,
-                        _informarIntento,
-                        !bloqueada,
-                      ),
-                    ),
-                  ),
-                ),
-                if (!_ronda.pausada) ...[
-                  if (_mostrarPista || mensaje != null) ...[
-                    const SizedBox(height: 16),
-                    Semantics(
-                      liveRegion: true,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: colores.secondaryContainer,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (mensaje != null)
-                              Text(
-                                mensaje,
-                                style: tema.textTheme.titleMedium?.copyWith(
-                                  color: colores.onSecondaryContainer,
-                                ),
-                              ),
-                            if (_mostrarPista && !_ronda.completada)
-                              Text(
-                                widget.reto.pista,
-                                style: TextStyle(
-                                  color: colores.onSecondaryContainer,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  if (_ronda.completada)
-                    FilledButton.icon(
-                      onPressed: () => Navigator.of(context).pop(_ronda),
-                      icon: _icono(
-                        'continuar',
-                        Icons.arrow_forward,
-                        tamano: 29,
-                      ),
-                      label: const Text('Continuar'),
-                    )
-                  else if (!_mostrarPista ||
-                      (!silenciado && widget.reto.audioPista != null))
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        onPressed: _abrirPista,
-                        icon: _icono(
-                          _mostrarPista ? 'escuchar' : 'pista',
-                          _mostrarPista
-                              ? Icons.volume_up_outlined
-                              : Icons.lightbulb_outline,
-                          tamano: 29,
-                        ),
-                        label: Text(
-                          _mostrarPista ? 'Escuchar pista' : 'Ver pista',
-                        ),
-                      ),
-                    ),
-                ],
-              ],
+              ),
             ),
-          ),
-        ),
-      ),
-    );
+          );
     final pantalla = Scaffold(
       appBar: AppBar(
         backgroundColor: arte == null ? null : TemaJurasico.crema,
@@ -398,7 +513,9 @@ class _PantallaActividadState extends State<PantallaActividad> {
     return PopScope<Object?>(
       onPopInvokedWithResult: (salio, _) {
         if (!salio) return;
-        unawaited(widget.servicioAudio?.detener().catchError((Object _) {}));
+        _ronda.cerrar();
+        final audio = widget.servicioAudio ?? _servicioAudio;
+        unawaited(audio?.detener().catchError((Object _) {}));
       },
       child: pantalla,
     );
