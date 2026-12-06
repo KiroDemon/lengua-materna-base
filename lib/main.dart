@@ -12,7 +12,7 @@ class EjemploLenguaMaterna extends StatelessWidget {
   Widget build(BuildContext context) {
     const arte = TemaJurasico();
     return MaterialApp(
-      title: 'Lengua Materna',
+      title: 'El Taller de Letras Jurásico',
       debugShowCheckedModeBanner: false,
       theme: temaLenguaMaterna(fuente: arte.fuente, fondo: TemaJurasico.crema),
       home: const InicioEjemplo(arte: arte),

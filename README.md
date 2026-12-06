@@ -1,4 +1,4 @@
-# Base de Lengua Materna
+# El Taller de Letras Jurásico
 
 Tú haces tu juego. La base pone la pantalla de actividad, la voz del dinosaurio, el botón para repetir, la pausa y los mensajes de ayuda. Sirve para una sopa de letras, un memorama, preguntas u otro juego de Lengua Materna.
 
@@ -61,6 +61,25 @@ flutter:
 ## Usar el diseño jurásico en otro juego
 
 Al usar la base como dependencia, crea `const arte = TemaJurasico(paquete: 'lengua_materna_base');` y pasa `temaJurasico: arte` a `PantallaActividad`. Así se muestran el fondo, el dinosaurio y los botones del kit. En un proyecto que tenga los PNG en sus propias carpetas, puedes usar `const TemaJurasico()`. El widget `OpcionHuevo` agrega letras o palabras sobre cada huevo. Para usar la misma tipografía, pasa `fuente: arte.fuente` a `temaLenguaMaterna()`.
+
+## Poner el botón en el menú principal
+
+Si agregaste el proyecto como dependencia, importa `package:lengua_materna_base/lengua_materna_base.dart`. En el menú de tu juego coloca `LogoTallerJurasico(ancho: 220)` donde quieras mostrar la marca y añade el botón:
+
+```dart
+BotonTallerJurasico(
+  personaje: PersonajeJurasico.raptor,
+  reto: miReto,
+  construirActividad: (context, actividad, piezas) => MiTablero(
+    actividad: actividad,
+    piezas: piezas,
+  ),
+)
+```
+
+Cambia `PersonajeJurasico.raptor` por el personaje que eligió tu equipo. El botón abre la pantalla modular y conecta los dos sprites y las frases grabadas de reintento, acierto y victoria. Al reproducir una voz, la boca alterna entre las dos poses. El equipo aporta la consigna y la pista de su reto. Puede pasar texto y grabación a los métodos de cada evento para personalizar las frases.
+
+En el propio repositorio, el botón recibe `arte: const TemaJurasico()`. Si lo usas como dependencia, el botón y el logo ya buscan sus recursos en el paquete. Para recuperar la ronda al volver al menú, pasa un callback `alCerrar`. El ejemplo de Windows permite probar los siete personajes desde **Guía**.
 
 ## Usar las piezas por separado
 

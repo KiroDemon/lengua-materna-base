@@ -27,7 +27,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(420, 740);
-  if (!window.Create(L"Lengua Materna", origin, size)) {
+  if (!window.Create(L"El Taller de Letras Jur\u00e1sico", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

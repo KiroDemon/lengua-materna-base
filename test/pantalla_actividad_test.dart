@@ -216,7 +216,11 @@ void main() {
 
     expect(pose('raptor_normal.png'), findsOneWidget);
     audio.habla.value = true;
-    await tester.pumpAndSettle();
+    await tester.pump();
+    expect(pose('raptor_hablando.png'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(pose('raptor_normal.png'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 150));
     expect(pose('raptor_hablando.png'), findsOneWidget);
     audio.habla.value = false;
     await tester.pumpAndSettle();
@@ -245,6 +249,82 @@ void main() {
       'pista.mp3',
       'avance',
       'victoria.mp3',
+    ]);
+  });
+
+  testWidgets('el botón del menú carga el personaje y diálogos elegidos', (
+    tester,
+  ) async {
+    final audio = _AudioDelEquipo();
+    addTearDown(audio.habla.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BotonTallerJurasico(
+            arte: const TemaJurasico(),
+            personaje: PersonajeJurasico.rex,
+            servicioAudio: audio,
+            etiqueta: 'Abrir taller',
+            reproducirConsignaAlEntrar: false,
+            reto: const Reto(
+              titulo: 'Memorama del equipo',
+              consigna: 'Encuentra las parejas.',
+              audioConsigna: 'assets/audio/indicaciones/consigna.mp3',
+              pista: 'Mira el inicio de la palabra.',
+            ),
+            construirActividad: (context, actividad, piezas) => Column(
+              children: [
+                piezas.sprite(),
+                piezas.respuesta(),
+                TextButton(
+                  onPressed: actividad.error,
+                  child: const Text('Fallar'),
+                ),
+                TextButton(
+                  onPressed: actividad.acierto,
+                  child: const Text('Acertar'),
+                ),
+                TextButton(
+                  onPressed: actividad.ganar,
+                  child: const Text('Ganar'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Abrir taller'));
+    await tester.pumpAndSettle();
+    expect(find.text('Memorama del equipo'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName.endsWith('rex_normal.png'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Fallar'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Respira y prueba otra opción. ¡Tú puedes!'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Acertar'));
+    await tester.pumpAndSettle();
+    expect(find.text('¡Qué gran acierto!'), findsOneWidget);
+    await tester.tap(find.text('Ganar'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('¡Rugido de victoria! Completaste el reto.'),
+      findsOneWidget,
+    );
+    expect(audio.llamadas, [
+      'assets/audio/reintentos/rex.mp3',
+      'assets/audio/aciertos/rex.mp3',
+      'assets/audio/victorias/rex.mp3',
     ]);
   });
 }

@@ -10,14 +10,12 @@ import '../state/ronda.dart';
 import '../theme/tema_jurasico.dart';
 import '../widget/componentes_actividad.dart';
 import '../widget/opcion_huevo.dart';
-import 'pantalla_actividad.dart';
+import '../widget/boton_taller_jurasico.dart';
 
 const _reto = Reto(
   titulo: 'Palabras con M',
   consigna: '¿Qué palabra empieza con M?',
   audioConsigna: 'assets/audio/indicaciones/palabras_con_m.mp3',
-  audioReintento: 'assets/audio/reintentos/escucha_como_empieza.mp3',
-  audioVictoria: 'assets/audio/victorias/reto_completado.mp3',
   audioPista: 'assets/audio/pistas/escucha_el_inicio.mp3',
   pista: 'Escucha el inicio de «mano». ¿Qué opción empieza igual?',
 );
@@ -41,23 +39,7 @@ class _InicioEjemploState extends State<InicioEjemplo> {
     super.dispose();
   }
 
-  Future<void> _abrirEjemplo() async {
-    final audio = _audio ??= ServicioAudio();
-    final ronda = await Navigator.of(context).push<Ronda>(
-      MaterialPageRoute(
-        builder: (context) => PantallaActividad.modular(
-          reto: _reto,
-          servicioAudio: audio,
-          temaJurasico: widget.arte,
-          guia: _personaje.sprite(paquete: widget.arte.paquete),
-          construirActividad: (context, actividad, piezas) => _JuegoDePreguntas(
-            arte: widget.arte,
-            actividad: actividad,
-            piezas: piezas,
-          ),
-        ),
-      ),
-    );
+  void _notificarCierre(Ronda? ronda) {
     if (mounted && ronda != null) {
       ScaffoldMessenger.of(
         context,
@@ -69,6 +51,7 @@ class _InicioEjemploState extends State<InicioEjemplo> {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final arte = widget.arte;
+    final audio = _audio ??= ServicioAudio();
     return Scaffold(
       body: arte.fondo(
         SafeArea(
@@ -87,23 +70,17 @@ class _InicioEjemploState extends State<InicioEjemplo> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        LogoTallerJurasico(arte: arte, ancho: 248),
+                        const SizedBox(height: 8),
                         Image.asset(
                           _personaje.sprite().normal,
                           package: arte.paquete,
-                          width: 142,
-                          height: 178,
+                          width: 108,
+                          height: 132,
                           fit: BoxFit.contain,
                           excludeFromSemantics: true,
                         ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Lengua Materna',
-                          textAlign: TextAlign.center,
-                          style: tema.textTheme.headlineSmall?.copyWith(
-                            color: TemaJurasico.tinta,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+
                         const SizedBox(height: 8),
                         Text(
                           _reto.titulo,
@@ -130,14 +107,19 @@ class _InicioEjemploState extends State<InicioEjemplo> {
                           },
                         ),
                         const SizedBox(height: 18),
-                        FilledButton.icon(
-                          onPressed: _abrirEjemplo,
-                          icon: arte.imagen(
-                            'ui/boton_reanudar.png',
-                            ancho: 28,
-                            alto: 28,
-                          ),
-                          label: const Text('Jugar ejemplo'),
+                        BotonTallerJurasico(
+                          reto: _reto,
+                          personaje: _personaje,
+                          arte: arte,
+                          servicioAudio: audio,
+                          alCerrar: _notificarCierre,
+                          etiqueta: 'Jugar ejemplo',
+                          construirActividad: (context, actividad, piezas) =>
+                              _JuegoDePreguntas(
+                                arte: arte,
+                                actividad: actividad,
+                                piezas: piezas,
+                              ),
                         ),
                       ],
                     ),

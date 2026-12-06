@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../models/dialogos_guia.dart';
 import '../models/personaje_jurasico.dart';
 import '../models/reto.dart';
 import '../services/servicio_audio.dart';
@@ -33,6 +34,7 @@ class PantallaActividad extends StatefulWidget {
     this.dinosaurio,
     this.temaJurasico,
     this.servicioAudio,
+    this.dialogosGuia,
     this.reproducirConsignaAlEntrar = true,
   }) : construirActividad = null,
        guia = null;
@@ -44,6 +46,7 @@ class PantallaActividad extends StatefulWidget {
     this.guia,
     this.temaJurasico,
     this.servicioAudio,
+    this.dialogosGuia,
     this.reproducirConsignaAlEntrar = true,
   }) : construirJuego = null,
        dinosaurio = null;
@@ -60,6 +63,7 @@ class PantallaActividad extends StatefulWidget {
   /// Audio del equipo para compartir sus frases con esta actividad.
   /// El juego que lo creó debe cerrarlo cuando ya no vaya a usarlo.
   final ServicioAudio? servicioAudio;
+  final DialogosGuia? dialogosGuia;
 
   /// Intenta reproducir la consigna cuando aparece la actividad.
   final bool reproducirConsignaAlEntrar;
@@ -165,9 +169,18 @@ class _PantallaActividadState extends State<PantallaActividad> {
     String? audio,
   }) {
     if (!mounted || !_ronda.registrarIntento(resultado)) return;
+    final audioDelReto = switch (resultado) {
+      ResultadoIntento.reintento => widget.reto.audioReintento,
+      ResultadoIntento.retoCompletado => widget.reto.audioVictoria,
+      ResultadoIntento.avance => null,
+    };
+    final dialogo = mensaje == null && audio == null && audioDelReto == null
+        ? widget.dialogosGuia?.para(resultado)
+        : null;
     setState(() {
       _mensaje =
           mensaje ??
+          dialogo?.texto ??
           switch (resultado) {
             ResultadoIntento.reintento => '¡Puedes intentarlo otra vez!',
             ResultadoIntento.avance => '¡Muy bien! Sigue así.',
@@ -182,13 +195,7 @@ class _PantallaActividadState extends State<PantallaActividad> {
         _ronda.registrarPista();
       }
     });
-    final archivo =
-        audio ??
-        switch (resultado) {
-          ResultadoIntento.reintento => widget.reto.audioReintento,
-          ResultadoIntento.retoCompletado => widget.reto.audioVictoria,
-          ResultadoIntento.avance => null,
-        };
+    final archivo = audio ?? audioDelReto ?? dialogo?.audio;
     final modular = widget.construirActividad != null;
     final reproducirPorDefecto = switch (resultado) {
       ResultadoIntento.reintento => _audio.reproducirReintento,

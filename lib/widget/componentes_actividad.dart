@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/personaje_jurasico.dart';
@@ -36,13 +38,8 @@ class ComponentesActividad {
       height: alto,
       child: ValueListenableBuilder<bool>(
         valueListenable: audio.hablando,
-        builder: (context, hablando, _) => Image.asset(
-          hablando ? elegido.hablando : elegido.normal,
-          package: elegido.paquete,
-          fit: BoxFit.contain,
-          gaplessPlayback: true,
-          excludeFromSemantics: true,
-        ),
+        builder: (context, hablando, _) =>
+            _RetratoGuia(guia: elegido, hablando: hablando),
       ),
     );
   }
@@ -122,6 +119,60 @@ class ComponentesActividad {
               Icon(icono, size: tamano * 0.55),
         ),
       ),
+    );
+  }
+}
+
+class _RetratoGuia extends StatefulWidget {
+  const _RetratoGuia({required this.guia, required this.hablando});
+
+  final SpriteGuia guia;
+  final bool hablando;
+
+  @override
+  State<_RetratoGuia> createState() => _RetratoGuiaState();
+}
+
+class _RetratoGuiaState extends State<_RetratoGuia> {
+  Timer? _gesto;
+  bool _bocaAbierta = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _actualizarGesto();
+  }
+
+  @override
+  void didUpdateWidget(_RetratoGuia anterior) {
+    super.didUpdateWidget(anterior);
+    if (anterior.hablando != widget.hablando) _actualizarGesto();
+  }
+
+  void _actualizarGesto() {
+    _gesto?.cancel();
+    _bocaAbierta = widget.hablando;
+    if (!widget.hablando) return;
+    _gesto = Timer.periodic(const Duration(milliseconds: 150), (_) {
+      setState(() => _bocaAbierta = !_bocaAbierta);
+    });
+  }
+
+  @override
+  void dispose() {
+    _gesto?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final guia = widget.guia;
+    return Image.asset(
+      _bocaAbierta ? guia.hablando : guia.normal,
+      package: guia.paquete,
+      fit: BoxFit.contain,
+      gaplessPlayback: true,
+      excludeFromSemantics: true,
     );
   }
 }
