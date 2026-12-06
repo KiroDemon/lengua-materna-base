@@ -17,7 +17,7 @@ La aplicación de Windows abre en una ventana vertical y se puede redimensionar.
 
 ## Empezar un juego con la plantilla
 
-Si tu equipo empieza de cero, clonen este repositorio y trabajen desde su raíz. La aplicación inicial está en `lib/main.dart` y ya incluye un audio y un sprite de muestra. Usen esta estructura:
+Si tu equipo empieza de cero, clonen este repositorio y trabajen desde su raíz. La aplicación inicia en `lib/main.dart` y abre el ejemplo de Lengua Materna con el kit jurásico. Usen esta estructura:
 
 ```text
 ProyectoFinal/
@@ -29,7 +29,12 @@ ProyectoFinal/
 │   │   ├── victorias/      Frases para celebrar que terminó el reto
 │   │   ├── eventos/        Bienvenidas y frases que activa el juego
 │   │   └── sfx/            Toques, botones y otros efectos sin voz
-│   └── sprites/            Imágenes y hojas de sprites del equipo
+│   ├── images/
+│   │   ├── background/    Fondos
+│   │   ├── characters/    Dinosaurios y guías
+│   │   ├── items/         Huellas y objetos del juego
+│   │   └── ui/            Botones, burbujas, huevos, estrellas y contador
+│   └── fonts/             Tipografías y licencias
 └── lib/
     └── main.dart   Código inicial del juego
 ```
@@ -45,13 +50,20 @@ flutter:
     - assets/audio/victorias/
     - assets/audio/eventos/
     - assets/audio/sfx/
-    - assets/sprites/
+    - assets/images/background/
+    - assets/images/characters/
+    - assets/images/items/
+    - assets/images/ui/
 ```
+
+## Usar el diseño jurásico en otro juego
+
+Al usar la base como dependencia, crea `const arte = TemaJurasico(paquete: 'lengua_materna_base');` y pasa `temaJurasico: arte` a `PantallaActividad`. Así se muestran el fondo, el dinosaurio y los botones del kit. En un proyecto que tenga los PNG en sus propias carpetas, puedes usar `const TemaJurasico()`. El widget `OpcionHuevo` agrega letras o palabras sobre cada huevo. Para usar la misma tipografía, pasa `fuente: arte.fuente` a `temaLenguaMaterna()`.
 
 ## Cambiar el dinosaurio, la voz y los colores
 
 - En `Reto`, usen `audioConsigna: 'assets/audio/indicaciones/raptor_consigna.mp3'` para el botón **Escuchar consigna**.
-- En `PantallaActividad`, usen `dinosaurio: Image.asset('assets/sprites/raptor.png')` para una imagen fija. Pueden pasar su propio widget si su dinosaurio ya está animado.
+- En `PantallaActividad`, usen `dinosaurio: Image.asset('assets/images/characters/raptor.png')` para una imagen fija. Pueden pasar su propio widget si su dinosaurio ya está animado.
 - En `MaterialApp`, usen `theme: temaLenguaMaterna()` para los colores de la base. Pueden pasar `principal`, `secundario` o `fondo` para personalizarlos.
 
 ### Elegir qué dice el dinosaurio en cada reto
@@ -115,7 +127,7 @@ Si usan la pantalla de la base, pásenle la misma instancia con `servicioAudio: 
    ```
 
 2. Crea un `Reto` con el título, la consigna escrita, una pista y la ruta del audio que grabó tu equipo. Guarda el archivo en tu juego, por ejemplo en `assets/audio/indicaciones/consigna.mp3`. Declara el archivo en el bloque `flutter: assets:` de tu `pubspec.yaml`.
-3. Abre `PantallaActividad` y devuelve tu juego desde `construirJuego`. Puedes pasar tu propia imagen con `dinosaurio: Image.asset('assets/sprites/dinosaurio.png')`. Declara esa imagen en tus assets. La base muestra un dinosaurio de ejemplo si omites la imagen.
+3. Abre `PantallaActividad` y devuelve tu juego desde `construirJuego`. Puedes pasar tu propia imagen con `dinosaurio: Image.asset('assets/images/characters/dinosaurio_guia.png')`. Declara esa imagen en tus assets. La base muestra un dinosaurio de ejemplo si omites la imagen.
 
 Este botón de ejemplo abre un reto con una palabra. Sustituye el botón interior por el tablero o la pantalla de tu equipo.
 
@@ -166,4 +178,4 @@ Al pulsar **Continuar**, recibes la `Ronda` con sus `intentos`, `pistasMostradas
 
 ## Créditos del ejemplo
 
-Sprite de saurópodo de [Twemoji](https://github.com/jdecked/twemoji), de Twitter, Inc. y colaboradores, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). El archivo PNG se usa sin modificaciones.
+Sprite de saurópodo de [Twemoji](https://github.com/jdecked/twemoji), de Twitter, Inc. y colaboradores, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se conserva como `assets/images/characters/dinosaurio_muestra.png`. Las demás ilustraciones jurásicas se crearon con ImageGen. DynaPuff y Rajdhani Bold se incluyen con sus licencias SIL OFL en `assets/fonts/`.

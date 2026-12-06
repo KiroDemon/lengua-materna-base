@@ -55,6 +55,7 @@ void main() {
                         audioVictoria: 'assets/audio/victorias/terminaste.mp3',
                       ),
                       servicioAudio: audio,
+                      temaJurasico: const TemaJurasico(),
                       construirJuego: (_, informarIntento, jugando) => Column(
                         children: [
                           TextButton(

@@ -27,4 +27,17 @@ flutter:
     - assets/audio/victorias/
     - assets/audio/eventos/
     - assets/audio/sfx/
-    - assets/sprites/
+    - assets/images/background/
+    - assets/images/characters/
+    - assets/images/items/
+    - assets/images/ui/
+    - assets/fonts/DynaPuff-OFL.txt
+    - assets/fonts/Rajdhani-OFL.txt
+  fonts:
+    - family: DynaPuff
+      fonts:
+        - asset: assets/fonts/DynaPuff.ttf
+    - family: Rajdhani
+      fonts:
+        - asset: assets/fonts/Rajdhani-Bold.ttf
+          weight: 700
