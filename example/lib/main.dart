@@ -8,7 +8,9 @@ const _spriteDinosaurio = 'assets/sprites/dinosaurio.png';
 const _reto = Reto(
   titulo: 'Palabras con M',
   consigna: '¿Qué palabra empieza con M?',
-  audioConsigna: 'assets/audio/palabras_con_m.mp3',
+  audioConsigna: 'assets/audio/indicaciones/palabras_con_m.mp3',
+  audioReintento: 'assets/audio/reintentos/escucha_como_empieza.mp3',
+  audioVictoria: 'assets/audio/victorias/reto_completado.mp3',
   pista: 'Escucha el inicio de «mano». ¿Qué opción empieza igual?',
 );
 
@@ -117,14 +119,14 @@ class _JuegoDePreguntas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const opciones = ['Gato', 'Mesa', 'Sol'];
-    return Wrap(
-      spacing: 12,
-      runSpacing: 12,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final palabra in opciones)
+        for (final palabra in opciones) ...[
+          if (palabra != opciones.first) const SizedBox(height: 6),
           OutlinedButton(
             style: OutlinedButton.styleFrom(
-              minimumSize: const Size(104, 52),
+              minimumSize: const Size(0, 48),
               textStyle: Theme.of(context).textTheme.titleMedium,
             ),
             onPressed: jugando
@@ -136,6 +138,7 @@ class _JuegoDePreguntas extends StatelessWidget {
                 : null,
             child: Text(palabra),
           ),
+        ],
       ],
     );
   }

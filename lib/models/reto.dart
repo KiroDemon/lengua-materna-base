@@ -5,6 +5,8 @@ class Reto {
     required this.consigna,
     required this.audioConsigna,
     required this.pista,
+    this.audioReintento,
+    this.audioVictoria,
   });
 
   final String titulo;
@@ -13,4 +15,10 @@ class Reto {
   /// Ruta completa del archivo declarado como asset por el juego.
   final String audioConsigna;
   final String pista;
+
+  /// Frase opcional para cuando se presenta la pista.
+  final String? audioReintento;
+
+  /// Grabación opcional que se reproduce al completar este reto.
+  final String? audioVictoria;
 }

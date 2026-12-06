@@ -9,65 +9,101 @@ class _AudioDelEquipo extends Fake implements ServicioAudio {
   Future<void> reproducirLinea(String archivo) async => llamadas.add(archivo);
 
   @override
-  Future<void> reproducirReintento() async => llamadas.add('reintento');
+  Future<void> reproducirAcierto() async => llamadas.add('acierto');
 
   @override
   Future<void> detener() async => llamadas.add('detener');
 }
 
 void main() {
-  testWidgets('la pantalla usa el audio del equipo y lo detiene al salir', (
-    tester,
-  ) async {
-    final audio = _AudioDelEquipo();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Builder(
-          builder: (context) => FilledButton(
-            onPressed: () {
-              Navigator.of(context).push<Ronda>(
-                MaterialPageRoute(
-                  builder: (_) => PantallaActividad(
-                    reto: const Reto(
-                      titulo: 'Memorama',
-                      consigna: 'Encuentra las parejas.',
-                      audioConsigna: 'assets/audio/consigna.mp3',
-                      pista: 'Busca las palabras que empiezan igual.',
+  testWidgets(
+    'en un celular, la actividad usa los audios del reto y los detiene al salir',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 640);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final audio = _AudioDelEquipo();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => FilledButton(
+              onPressed: () {
+                Navigator.of(context).push<Ronda>(
+                  MaterialPageRoute(
+                    builder: (_) => PantallaActividad(
+                      reto: const Reto(
+                        titulo: 'Memorama',
+                        consigna: 'Encuentra las parejas.',
+                        audioConsigna: 'assets/audio/indicaciones/consigna.mp3',
+                        pista: 'Busca las palabras que empiezan igual.',
+                        audioReintento: 'assets/audio/reintentos/otra_vez.mp3',
+                        audioVictoria: 'assets/audio/victorias/terminaste.mp3',
+                      ),
+                      servicioAudio: audio,
+                      construirJuego: (_, informarIntento, jugando) => Column(
+                        children: [
+                          TextButton(
+                            onPressed: () =>
+                                informarIntento(ResultadoIntento.reintento),
+                            child: const Text('Probar error'),
+                          ),
+                          TextButton(
+                            onPressed: () =>
+                                informarIntento(ResultadoIntento.avance),
+                            child: const Text('Probar pareja'),
+                          ),
+                          TextButton(
+                            onPressed: () => informarIntento(
+                              ResultadoIntento.retoCompletado,
+                            ),
+                            child: const Text('Probar victoria'),
+                          ),
+                        ],
+                      ),
                     ),
-                    servicioAudio: audio,
-                    construirJuego: (_, informarIntento, jugando) =>
-                        FilledButton(
-                          onPressed: () =>
-                              informarIntento(ResultadoIntento.reintento),
-                          child: const Text('Probar error'),
-                        ),
                   ),
-                ),
-              );
-            },
-            child: const Text('Abrir'),
+                );
+              },
+              child: const Text('Abrir'),
+            ),
           ),
         ),
-      ),
-    );
+      );
 
-    await tester.tap(find.text('Abrir'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Escuchar consigna'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Repetir consigna'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Probar error'));
-    await tester.pumpAndSettle();
-    expect(find.text('Busca las palabras que empiezan igual.'), findsOneWidget);
-    await tester.tap(find.byTooltip('Salir de la actividad'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Escuchar consigna'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Repetir consigna'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Probar error'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Busca las palabras que empiezan igual.'),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(find.text('Probar pareja'));
+      await tester.tap(find.text('Probar pareja'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Probar victoria'));
+      await tester.tap(find.text('Probar victoria'));
+      await tester.pumpAndSettle();
 
-    expect(audio.llamadas, [
-      'assets/audio/consigna.mp3',
-      'assets/audio/consigna.mp3',
-      'reintento',
-      'detener',
-    ]);
-  });
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.text('Continuar'));
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+
+      expect(audio.llamadas, [
+        'assets/audio/indicaciones/consigna.mp3',
+        'assets/audio/indicaciones/consigna.mp3',
+        'assets/audio/reintentos/otra_vez.mp3',
+        'acierto',
+        'assets/audio/victorias/terminaste.mp3',
+        'detener',
+      ]);
+    },
+  );
 }

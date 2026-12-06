@@ -12,7 +12,9 @@ flutter pub get
 flutter run -d chrome
 ```
 
-Entra en **Jugar ejemplo**. Escucha la consigna, elige **Gato** para ver la pista y después **Mesa** para completar el reto. Prueba **Pausar actividad** mientras se escucha la voz. **Continuar** regresa a la pantalla de inicio del ejemplo.
+Entra en **Jugar ejemplo**. Escucha la consigna, elige **Gato** para escuchar el reintento y después **Mesa** para oír la victoria. Prueba **Pausar actividad** mientras se escucha la voz. **Continuar** regresa a la pantalla de inicio del ejemplo.
+
+El ejemplo está diseñado para un celular en vertical. Conecta un Android con depuración USB o abre un emulador y ejecuta `flutter run` desde `example/`. En Chrome puedes probar el espacio de un teléfono con la vista de dispositivos.
 
 ## Empezar un juego con la plantilla
 
@@ -21,26 +23,52 @@ Si tu equipo empieza de cero, clonen este repositorio y trabajen dentro de `exam
 ```text
 example/
 ├── assets/
-│   ├── audio/      Grabaciones y efectos del equipo
-│   └── sprites/    Imágenes y hojas de sprites del equipo
+│   ├── audio/
+│   │   ├── indicaciones/   Consignas de los retos
+│   │   ├── reintentos/     Frases que animan a volver a intentar
+│   │   ├── victorias/      Frases para celebrar que terminó el reto
+│   │   ├── eventos/        Bienvenidas y frases que activa el juego
+│   │   └── sfx/            Toques, botones y otros efectos sin voz
+│   └── sprites/            Imágenes y hojas de sprites del equipo
 └── lib/
     └── main.dart   Código inicial del juego
 ```
 
-Las dos carpetas ya están registradas en `example/pubspec.yaml`. Agreguen ahí sus archivos y pasen la ruta desde Dart. Si hacen subcarpetas, registren cada subcarpeta una vez. Si ya tienen su propio juego, hagan el registro en el `pubspec.yaml` de ese juego. [Cómo Flutter incluye los archivos de la app](https://docs.flutter.dev/ui/assets/assets-and-images#specifying-assets).
+Todas estas carpetas ya están registradas en `example/pubspec.yaml`. Agreguen ahí sus archivos y pasen la ruta desde Dart. Si hacen subcarpetas, registren cada subcarpeta una vez. Si ya tienen su propio juego, hagan el registro en el `pubspec.yaml` de ese juego. [Cómo Flutter incluye los archivos de la app](https://docs.flutter.dev/ui/assets/assets-and-images#specifying-assets).
 
 ```yaml
 flutter:
   assets:
-    - assets/audio/
+    - assets/audio/indicaciones/
+    - assets/audio/reintentos/
+    - assets/audio/victorias/
+    - assets/audio/eventos/
+    - assets/audio/sfx/
     - assets/sprites/
 ```
 
 ## Cambiar el dinosaurio, la voz y los colores
 
-- En `Reto`, usen `audioConsigna: 'assets/audio/raptor_consigna.mp3'` para el botón **Escuchar consigna**.
+- En `Reto`, usen `audioConsigna: 'assets/audio/indicaciones/raptor_consigna.mp3'` para el botón **Escuchar consigna**.
 - En `PantallaActividad`, usen `dinosaurio: Image.asset('assets/sprites/raptor.png')` para una imagen fija. Pueden pasar su propio widget si su dinosaurio ya está animado.
 - En `MaterialApp`, usen `theme: temaLenguaMaterna()` para los colores de la base. Pueden pasar `principal`, `secundario` o `fondo` para personalizarlos.
+
+### Elegir qué dice el dinosaurio en cada reto
+
+Guarden todas las frases que necesiten en sus carpetas. Cada `Reto` elige qué archivos usar:
+
+```dart
+const reto = Reto(
+  titulo: 'Palabras con M',
+  consigna: '¿Qué palabra empieza con M?',
+  pista: 'Escucha cómo empieza mano.',
+  audioConsigna: 'assets/audio/indicaciones/palabras_con_m.mp3',
+  audioReintento: 'assets/audio/reintentos/escucha_como_empieza.mp3',
+  audioVictoria: 'assets/audio/victorias/reto_completado.mp3',
+);
+```
+
+`audioReintento` y `audioVictoria` son opcionales. Si los omiten, se escucha la frase de reintento o el sonido de acierto del servicio. `audioVictoria` se usa cuando el equipo informa que se completó el reto. Un acierto parcial, como encontrar una pareja, usa el sonido de acierto.
 
 ### Hacer que el dinosaurio hable durante el juego
 
@@ -48,11 +76,14 @@ Creen un `ServicioAudio` por pantalla o juego y reutilicen esa instancia. Por ej
 
 ```dart
 final audio = ServicioAudio(
-  audioReintento: 'assets/audio/raptor_reintento.mp3',
+  audioReintento: 'assets/audio/reintentos/raptor_reintento.mp3',
 );
 
 // Dentro del evento en el que quieres que hable el dinosaurio.
-await audio.reproducirLinea('assets/audio/raptor_encontraste_la_m.mp3');
+await audio.reproducirLinea('assets/audio/eventos/pareja_encontrada.mp3');
+
+// El mismo método sirve para un efecto sin voz.
+await audio.reproducirLinea('assets/audio/sfx/toque.wav');
 
 // Si controlas el error desde tu propia pantalla.
 await audio.reproducirReintento();
@@ -73,7 +104,7 @@ Si usan la pantalla de la base, pásenle la misma instancia con `servicioAudio: 
        ref: main
    ```
 
-2. Crea un `Reto` con el título, la consigna escrita, una pista y la ruta del audio que grabó tu equipo. Guarda el archivo en tu juego, por ejemplo en `assets/audio/consigna.mp3`. Declara el archivo en el bloque `flutter: assets:` de tu `pubspec.yaml`.
+2. Crea un `Reto` con el título, la consigna escrita, una pista y la ruta del audio que grabó tu equipo. Guarda el archivo en tu juego, por ejemplo en `assets/audio/indicaciones/consigna.mp3`. Declara el archivo en el bloque `flutter: assets:` de tu `pubspec.yaml`.
 3. Abre `PantallaActividad` y devuelve tu juego desde `construirJuego`. Puedes pasar tu propia imagen con `dinosaurio: Image.asset('assets/sprites/dinosaurio.png')`. Declara esa imagen en tus assets. La base muestra un dinosaurio de ejemplo si omites la imagen.
 
 Este botón de ejemplo abre un reto con una palabra. Sustituye el botón interior por el tablero o la pantalla de tu equipo.
@@ -89,7 +120,7 @@ Future<Ronda?> abrirActividad(BuildContext context) {
         reto: const Reto(
           titulo: 'Mi juego',
           consigna: 'Encuentra la palabra SOL.',
-          audioConsigna: 'assets/audio/consigna.mp3',
+          audioConsigna: 'assets/audio/indicaciones/consigna.mp3',
           pista: 'Busca primero una letra S.',
         ),
         construirJuego: (context, informarIntento, jugando) {

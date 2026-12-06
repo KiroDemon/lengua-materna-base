@@ -88,10 +88,21 @@ class _PantallaActividadState extends State<PantallaActividad> {
         _ronda.registrarPista();
       }
     });
-    final reproducir = resultado == ResultadoIntento.reintento
+    final archivo = switch (resultado) {
+      ResultadoIntento.reintento => widget.reto.audioReintento,
+      ResultadoIntento.retoCompletado => widget.reto.audioVictoria,
+      ResultadoIntento.avance => null,
+    };
+    final reproducirPorDefecto = resultado == ResultadoIntento.reintento
         ? _audio.reproducirReintento
         : _audio.reproducirAcierto;
-    unawaited(_usarAudio(reproducir));
+    unawaited(
+      _usarAudio(
+        archivo == null
+            ? reproducirPorDefecto
+            : () => _audio.reproducirLinea(archivo),
+      ),
+    );
   }
 
   @override
@@ -134,11 +145,11 @@ class _PantallaActividadState extends State<PantallaActividad> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 680),
+              constraints: const BoxConstraints(maxWidth: 480),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -146,19 +157,19 @@ class _PantallaActividadState extends State<PantallaActividad> {
                     color: colores.primaryContainer,
                     margin: EdgeInsets.zero,
                     child: Padding(
-                      padding: const EdgeInsets.all(22),
+                      padding: const EdgeInsets.all(16),
                       child: Column(
                         children: [
                           SizedBox(
-                            width: 96,
-                            height: 96,
+                            width: 80,
+                            height: 80,
                             child:
                                 widget.dinosaurio ??
                                 const Center(
                                   child: ExcludeSemantics(
                                     child: Text(
                                       '🦕',
-                                      style: TextStyle(fontSize: 66),
+                                      style: TextStyle(fontSize: 56),
                                     ),
                                   ),
                                 ),
@@ -195,7 +206,7 @@ class _PantallaActividadState extends State<PantallaActividad> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
                   if (_ronda.pausada)
                     FilledButton.icon(
                       onPressed: _alternarPausa,
