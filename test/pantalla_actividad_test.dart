@@ -25,12 +25,13 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
 
       final audio = _AudioDelEquipo();
+      Ronda? rondaDevuelta;
       await tester.pumpWidget(
         MaterialApp(
           home: Builder(
             builder: (context) => FilledButton(
-              onPressed: () {
-                Navigator.of(context).push<Ronda>(
+              onPressed: () async {
+                rondaDevuelta = await Navigator.of(context).push<Ronda>(
                   MaterialPageRoute(
                     builder: (_) => PantallaActividad(
                       reto: const Reto(
@@ -38,6 +39,7 @@ void main() {
                         consigna: 'Encuentra las parejas.',
                         audioConsigna: 'assets/audio/indicaciones/consigna.mp3',
                         pista: 'Busca las palabras que empiezan igual.',
+                        audioPista: 'assets/audio/pistas/mismo_inicio.mp3',
                         audioReintento: 'assets/audio/reintentos/otra_vez.mp3',
                         audioVictoria: 'assets/audio/victorias/terminaste.mp3',
                       ),
@@ -78,12 +80,19 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Repetir consigna'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Ver pista'));
+      await tester.tap(find.text('Ver pista'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Probar error'));
       await tester.tap(find.text('Probar error'));
       await tester.pumpAndSettle();
       expect(
         find.text('Busca las palabras que empiezan igual.'),
         findsOneWidget,
       );
+      await tester.ensureVisible(find.text('Escuchar pista'));
+      await tester.tap(find.text('Escuchar pista'));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Probar pareja'));
       await tester.tap(find.text('Probar pareja'));
       await tester.pumpAndSettle();
@@ -96,10 +105,13 @@ void main() {
       await tester.tap(find.text('Continuar'));
       await tester.pumpAndSettle();
 
+      expect(rondaDevuelta?.pistasMostradas, 1);
       expect(audio.llamadas, [
         'assets/audio/indicaciones/consigna.mp3',
         'assets/audio/indicaciones/consigna.mp3',
+        'assets/audio/pistas/mismo_inicio.mp3',
         'assets/audio/reintentos/otra_vez.mp3',
+        'assets/audio/pistas/mismo_inicio.mp3',
         'acierto',
         'assets/audio/victorias/terminaste.mp3',
         'detener',

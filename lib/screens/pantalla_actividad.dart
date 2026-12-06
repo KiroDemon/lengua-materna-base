@@ -72,11 +72,16 @@ class _PantallaActividadState extends State<PantallaActividad> {
   }
 
   void _abrirPista() {
-    if (_mostrarPista) return;
-    setState(() {
-      _mostrarPista = true;
-      _ronda.registrarPista();
-    });
+    if (!_mostrarPista) {
+      setState(() {
+        _mostrarPista = true;
+        _ronda.registrarPista();
+      });
+    }
+    final archivo = widget.reto.audioPista;
+    if (archivo != null) {
+      unawaited(_usarAudio(() => _audio.reproducirLinea(archivo)));
+    }
   }
 
   void _informarIntento(ResultadoIntento resultado) {
@@ -266,13 +271,19 @@ class _PantallaActividadState extends State<PantallaActividad> {
                         onPressed: () => Navigator.of(context).pop(_ronda),
                         child: const Text('Continuar'),
                       )
-                    else if (!_mostrarPista)
+                    else if (!_mostrarPista || widget.reto.audioPista != null)
                       Align(
                         alignment: Alignment.centerLeft,
                         child: TextButton.icon(
                           onPressed: _abrirPista,
-                          icon: const Icon(Icons.lightbulb_outline),
-                          label: const Text('Ver pista'),
+                          icon: Icon(
+                            _mostrarPista
+                                ? Icons.volume_up_outlined
+                                : Icons.lightbulb_outline,
+                          ),
+                          label: Text(
+                            _mostrarPista ? 'Escuchar pista' : 'Ver pista',
+                          ),
                         ),
                       ),
                   ],

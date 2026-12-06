@@ -11,6 +11,7 @@ const _reto = Reto(
   audioConsigna: 'assets/audio/indicaciones/palabras_con_m.mp3',
   audioReintento: 'assets/audio/reintentos/escucha_como_empieza.mp3',
   audioVictoria: 'assets/audio/victorias/reto_completado.mp3',
+  audioPista: 'assets/audio/pistas/escucha_el_inicio.mp3',
   pista: 'Escucha el inicio de «mano». ¿Qué opción empieza igual?',
 );
 

@@ -11,7 +11,7 @@ flutter pub get
 flutter run -d windows
 ```
 
-Entra en **Jugar ejemplo**. Escucha la consigna, elige **Gato** para escuchar el reintento y después **Mesa** para oír la victoria. Prueba **Pausar actividad** mientras se escucha la voz. **Continuar** regresa a la pantalla de inicio del ejemplo.
+Entra en **Jugar ejemplo**. Escucha la consigna, elige **Gato** para escuchar el reintento, toca **Escuchar pista** y después elige **Mesa** para oír la victoria. Prueba **Pausar actividad** mientras se escucha la voz. **Continuar** regresa a la pantalla de inicio del ejemplo.
 
 La aplicación de Windows abre en una ventana vertical y se puede redimensionar. El mismo ejemplo está diseñado para un celular en vertical. Conecta un Android con depuración USB o abre un emulador y ejecuta `flutter run` desde la raíz del proyecto. En Chrome puedes probar el espacio de un teléfono con la vista de dispositivos.
 
@@ -25,6 +25,7 @@ ProyectoFinal/
 │   ├── audio/
 │   │   ├── indicaciones/   Consignas de los retos
 │   │   ├── reintentos/     Frases que animan a volver a intentar
+│   │   ├── pistas/         Ayudas grabadas para resolver el reto
 │   │   ├── victorias/      Frases para celebrar que terminó el reto
 │   │   ├── eventos/        Bienvenidas y frases que activa el juego
 │   │   └── sfx/            Toques, botones y otros efectos sin voz
@@ -40,6 +41,7 @@ flutter:
   assets:
     - assets/audio/indicaciones/
     - assets/audio/reintentos/
+    - assets/audio/pistas/
     - assets/audio/victorias/
     - assets/audio/eventos/
     - assets/audio/sfx/
@@ -62,10 +64,13 @@ const reto = Reto(
   consigna: '¿Qué palabra empieza con M?',
   pista: 'Escucha cómo empieza mano.',
   audioConsigna: 'assets/audio/indicaciones/palabras_con_m.mp3',
+  audioPista: 'assets/audio/pistas/escucha_el_inicio.mp3',
   audioReintento: 'assets/audio/reintentos/escucha_como_empieza.mp3',
   audioVictoria: 'assets/audio/victorias/reto_completado.mp3',
 );
 ```
+
+Usen `audioPista` para grabar la ayuda. La primera vez que el niño toca **Ver pista** se muestra el texto y se reproduce el audio. Después puede usar **Escuchar pista** para repetirlo. Al equivocarse se muestra la pista escrita y suena el reintento. El niño puede escuchar la pista grabada con su propio botón.
 
 `audioReintento` y `audioVictoria` son opcionales. Si los omiten, se escucha la frase de reintento o el sonido de acierto del servicio. `audioVictoria` se usa cuando el equipo informa que se completó el reto. Un acierto parcial, como encontrar una pareja, usa el sonido de acierto.
 
