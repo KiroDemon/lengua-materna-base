@@ -21,6 +21,7 @@ class PantallaActividad extends StatefulWidget {
     required this.construirJuego,
     this.dinosaurio,
     this.servicioAudio,
+    this.reproducirConsignaAlEntrar = true,
   });
 
   final Reto reto;
@@ -30,6 +31,9 @@ class PantallaActividad extends StatefulWidget {
   /// Audio del equipo para compartir sus frases con esta actividad.
   /// El juego que lo creó debe cerrarlo cuando ya no vaya a usarlo.
   final ServicioAudio? servicioAudio;
+
+  /// Intenta reproducir la consigna cuando aparece la actividad.
+  final bool reproducirConsignaAlEntrar;
 
   @override
   State<PantallaActividad> createState() => _PantallaActividadState();
@@ -45,20 +49,47 @@ class _PantallaActividadState extends State<PantallaActividad> {
   bool _falloAudio = false;
   ResultadoIntento? _ultimoResultado;
 
-  Future<void> _usarAudio(Future<void> Function() accion) async {
+  bool get _silenciado =>
+      (widget.servicioAudio ?? _servicioAudio)?.silenciado ?? false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.reproducirConsignaAlEntrar) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _escuchar(automatica: true);
+      });
+    }
+  }
+
+  Future<void> _usarAudio(
+    Future<void> Function() accion, {
+    bool avisar = true,
+  }) async {
     try {
       await accion();
       if (mounted && _falloAudio) setState(() => _falloAudio = false);
     } catch (_) {
-      if (mounted && !_falloAudio) setState(() => _falloAudio = true);
+      if (mounted && avisar && !_falloAudio) setState(() => _falloAudio = true);
     }
   }
 
-  void _escuchar() {
-    setState(() => _consignaIniciada = true);
+  void _escuchar({bool automatica = false}) {
+    if (_silenciado || _ronda.pausada || _ronda.completada) return;
     unawaited(
-      _usarAudio(() => _audio.reproducirLinea(widget.reto.audioConsigna)),
+      _usarAudio(() async {
+        await _audio.reproducirLinea(widget.reto.audioConsigna);
+        if (mounted && !_silenciado && !_consignaIniciada) {
+          setState(() => _consignaIniciada = true);
+        }
+      }, avisar: !automatica),
     );
+  }
+
+  void _alternarSilencio() {
+    final silenciar = !_silenciado;
+    unawaited(_usarAudio(() => _audio.cambiarSilencio(silenciar)));
+    setState(() => _falloAudio = false);
   }
 
   void _alternarPausa() {
@@ -122,6 +153,7 @@ class _PantallaActividadState extends State<PantallaActividad> {
     final tema = Theme.of(context);
     final colores = tema.colorScheme;
     final bloqueada = _ronda.pausada || _ronda.completada;
+    final silenciado = _silenciado;
     final mensaje = switch (_ultimoResultado) {
       ResultadoIntento.reintento => '¡Puedes intentarlo otra vez!',
       ResultadoIntento.avance => '¡Muy bien! Sigue así.',
@@ -138,6 +170,11 @@ class _PantallaActividadState extends State<PantallaActividad> {
         ),
         title: Text(widget.reto.titulo),
         actions: [
+          IconButton(
+            tooltip: silenciado ? 'Activar audio' : 'Silenciar audio',
+            onPressed: _alternarSilencio,
+            icon: Icon(silenciado ? Icons.volume_off : Icons.volume_up),
+          ),
           if (!_ronda.completada)
             IconButton(
               tooltip: _ronda.pausada
@@ -190,7 +227,9 @@ class _PantallaActividadState extends State<PantallaActividad> {
                           ),
                           const SizedBox(height: 16),
                           FilledButton.tonalIcon(
-                            onPressed: bloqueada ? null : _escuchar,
+                            onPressed: bloqueada || silenciado
+                                ? null
+                                : _escuchar,
                             icon: const Icon(Icons.volume_up_outlined),
                             label: Text(
                               _consignaIniciada
@@ -271,7 +310,8 @@ class _PantallaActividadState extends State<PantallaActividad> {
                         onPressed: () => Navigator.of(context).pop(_ronda),
                         child: const Text('Continuar'),
                       )
-                    else if (!_mostrarPista || widget.reto.audioPista != null)
+                    else if (!_mostrarPista ||
+                        (!silenciado && widget.reto.audioPista != null))
                       Align(
                         alignment: Alignment.centerLeft,
                         child: TextButton.icon(

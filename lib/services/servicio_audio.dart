@@ -22,6 +22,19 @@ class ServicioAudio {
   Future<void> _pendiente = Future<void>.value();
   bool _pausado = false;
   bool _cerrado = false;
+  bool _silenciado = false;
+  int _revisionSonido = 0;
+
+  bool get silenciado => _silenciado;
+
+  /// Al silenciar, detiene la grabación actual y descarta las pendientes.
+  Future<void> cambiarSilencio(bool silenciado) async {
+    if (_cerrado || _silenciado == silenciado) return;
+    _silenciado = silenciado;
+    if (!silenciado) return;
+    _revisionSonido++;
+    await detener();
+  }
 
   /// Inicia la misma consigna desde el principio cada vez que se llama.
   Future<void> reproducirConsigna() async {
@@ -36,10 +49,18 @@ class ServicioAudio {
   Future<void> reproducirReintento() => reproducirLinea(audioReintento);
 
   /// Reproduce desde el inicio un archivo incluido en los assets del juego.
-  Future<void> reproducirLinea(String archivo) => _encolar(() async {
-    await _detenerPista();
-    await _reproductor.play(AssetSource(await _rutaRecurso(archivo)));
-  });
+  Future<void> reproducirLinea(String archivo) async {
+    if (_silenciado) return;
+    final revision = _revisionSonido;
+    await _encolar(() async {
+      if (revision != _revisionSonido) return;
+      await _detenerPista();
+      final ruta = await _rutaRecurso(archivo);
+      if (revision == _revisionSonido) {
+        await _reproductor.play(AssetSource(ruta));
+      }
+    });
+  }
 
   // La misma base también se ejecuta como aplicación en su propio proyecto.
   Future<String> _rutaRecurso(String archivo) async {
@@ -64,7 +85,7 @@ class ServicioAudio {
   });
 
   Future<void> reanudar() => _encolar(() async {
-    if (!_pausado) return;
+    if (_silenciado || !_pausado) return;
     _pausado = false;
     await _reproductor.resume();
   });

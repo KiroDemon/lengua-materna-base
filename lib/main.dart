@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lengua_materna_base/lengua_materna_base.dart';
 
@@ -29,14 +31,29 @@ class EjemploLenguaMaterna extends StatelessWidget {
   }
 }
 
-class _InicioEjemplo extends StatelessWidget {
+class _InicioEjemplo extends StatefulWidget {
   const _InicioEjemplo();
 
+  @override
+  State<_InicioEjemplo> createState() => _InicioEjemploState();
+}
+
+class _InicioEjemploState extends State<_InicioEjemplo> {
+  ServicioAudio? _audio;
+
+  @override
+  void dispose() {
+    unawaited(_audio?.cerrar().catchError((Object _) {}));
+    super.dispose();
+  }
+
   Future<void> _abrirEjemplo(BuildContext context) async {
+    final audio = _audio ??= ServicioAudio();
     final ronda = await Navigator.of(context).push<Ronda>(
       MaterialPageRoute(
         builder: (context) => PantallaActividad(
           reto: _reto,
+          servicioAudio: audio,
           dinosaurio: Image.asset(_spriteDinosaurio),
           construirJuego: (context, informarIntento, jugando) =>
               _JuegoDePreguntas(

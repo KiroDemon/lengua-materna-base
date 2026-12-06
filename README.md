@@ -11,7 +11,7 @@ flutter pub get
 flutter run -d windows
 ```
 
-Entra en **Jugar ejemplo**. Escucha la consigna, elige **Gato** para escuchar el reintento, toca **Escuchar pista** y después elige **Mesa** para oír la victoria. Prueba **Pausar actividad** mientras se escucha la voz. **Continuar** regresa a la pantalla de inicio del ejemplo.
+Entra en **Jugar ejemplo**. La consigna se reproduce al abrir el reto. Usa **Repetir consigna** para volver a oírla o el icono de bocina para **Silenciar audio**. Luego elige **Gato** para escuchar el reintento, toca **Escuchar pista** y después elige **Mesa** para oír la victoria. Prueba **Pausar actividad** mientras se escucha la voz. **Continuar** regresa a la pantalla de inicio del ejemplo.
 
 La aplicación de Windows abre en una ventana vertical y se puede redimensionar. El mismo ejemplo está diseñado para un celular en vertical. Conecta un Android con depuración USB o abre un emulador y ejecuta `flutter run` desde la raíz del proyecto. En Chrome puedes probar el espacio de un teléfono con la vista de dispositivos.
 
@@ -73,6 +73,12 @@ const reto = Reto(
 Usen `audioPista` para grabar la ayuda. La primera vez que el niño toca **Ver pista** se muestra el texto y se reproduce el audio. Después puede usar **Escuchar pista** para repetirlo. Al equivocarse se muestra la pista escrita y suena el reintento. El niño puede escuchar la pista grabada con su propio botón.
 
 `audioReintento` y `audioVictoria` son opcionales. Si los omiten, se escucha la frase de reintento o el sonido de acierto del servicio. `audioVictoria` se usa cuando el equipo informa que se completó el reto. Un acierto parcial, como encontrar una pareja, usa el sonido de acierto.
+
+### Reproducir y silenciar el audio
+
+La consigna se reproduce al abrir la actividad. Pueden pasar `reproducirConsignaAlEntrar: false` a `PantallaActividad` para empezar con el botón **Escuchar consigna**. Si un navegador bloquea la reproducción automática, el niño puede iniciar el audio con ese botón.
+
+El botón de bocina silencia toda la actividad y detiene la grabación actual. El niño puede seguir usando las consignas y las pistas escritas. Si pasan el mismo `ServicioAudio` a varias actividades consecutivas, el silencio se conserva al cambiar de reto y también se aplica a las frases que el juego reproduzca con ese servicio.
 
 ### Hacer que el dinosaurio hable durante el juego
 

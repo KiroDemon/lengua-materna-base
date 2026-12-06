@@ -6,10 +6,21 @@ class _AudioDelEquipo extends Fake implements ServicioAudio {
   final llamadas = <String>[];
 
   @override
-  Future<void> reproducirLinea(String archivo) async => llamadas.add(archivo);
+  bool silenciado = false;
 
   @override
-  Future<void> reproducirAcierto() async => llamadas.add('acierto');
+  Future<void> cambiarSilencio(bool silenciado) async {
+    this.silenciado = silenciado;
+    llamadas.add(silenciado ? 'silencio' : 'sonido');
+  }
+
+  @override
+  Future<void> reproducirLinea(String archivo) async {
+    if (!silenciado) llamadas.add(archivo);
+  }
+
+  @override
+  Future<void> reproducirAcierto() => reproducirLinea('acierto');
 
   @override
   Future<void> detener() async => llamadas.add('detener');
@@ -76,8 +87,7 @@ void main() {
 
       await tester.tap(find.text('Abrir'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Escuchar consigna'));
-      await tester.pumpAndSettle();
+      expect(audio.llamadas, ['assets/audio/indicaciones/consigna.mp3']);
       await tester.tap(find.text('Repetir consigna'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Ver pista'));
@@ -92,6 +102,25 @@ void main() {
       );
       await tester.ensureVisible(find.text('Escuchar pista'));
       await tester.tap(find.text('Escuchar pista'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Silenciar audio'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Repetir consigna'));
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Repetir consigna'),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.ensureVisible(find.text('Probar pareja'));
+      await tester.tap(find.text('Probar pareja'));
+      await tester.pumpAndSettle();
+      expect(find.text('¡Muy bien! Sigue así.'), findsOneWidget);
+      expect(audio.llamadas.last, 'silencio');
+
+      await tester.tap(find.byTooltip('Activar audio'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Probar pareja'));
       await tester.tap(find.text('Probar pareja'));
@@ -112,6 +141,8 @@ void main() {
         'assets/audio/pistas/mismo_inicio.mp3',
         'assets/audio/reintentos/otra_vez.mp3',
         'assets/audio/pistas/mismo_inicio.mp3',
+        'silencio',
+        'sonido',
         'acierto',
         'assets/audio/victorias/terminaste.mp3',
         'detener',
