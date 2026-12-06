@@ -3,4 +3,3 @@
 .idea/
 *.iml
 build/
-/pubspec.lock

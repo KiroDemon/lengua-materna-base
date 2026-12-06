@@ -1,4 +1,5 @@
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/services.dart';
 
 /// Reproduce una pista a la vez para mantener clara la voz del dinosaurio.
 class ServicioAudio {
@@ -10,6 +11,9 @@ class ServicioAudio {
   }) {
     _reproductor.audioCache = AudioCache(prefix: '');
   }
+
+  static const _prefijoPaquete = 'packages/lengua_materna_base/';
+  static final _manifiesto = AssetManifest.loadFromAssetBundle(rootBundle);
 
   final String? audioConsigna;
   final String audioAcierto;
@@ -34,8 +38,17 @@ class ServicioAudio {
   /// Reproduce desde el inicio un archivo incluido en los assets del juego.
   Future<void> reproducirLinea(String archivo) => _encolar(() async {
     await _detenerPista();
-    await _reproductor.play(AssetSource(archivo));
+    await _reproductor.play(AssetSource(await _rutaRecurso(archivo)));
   });
+
+  // La misma base también se ejecuta como aplicación en su propio proyecto.
+  Future<String> _rutaRecurso(String archivo) async {
+    if (!archivo.startsWith(_prefijoPaquete)) return archivo;
+    final recursos = (await _manifiesto).listAssets();
+    if (recursos.contains(archivo)) return archivo;
+    final rutaLocal = archivo.substring(_prefijoPaquete.length);
+    return recursos.contains(rutaLocal) ? rutaLocal : archivo;
+  }
 
   Future<void> detener() => _encolar(_detenerPista);
 

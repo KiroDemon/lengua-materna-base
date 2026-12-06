@@ -4,24 +4,23 @@ Tú haces tu juego. La base pone la pantalla de actividad, la voz del dinosaurio
 
 ## Probar el ejemplo
 
-Entra a la carpeta del proyecto y ejecuta:
+Abre PowerShell en la carpeta del proyecto y ejecuta:
 
 ```text
-cd example
 flutter pub get
-flutter run -d chrome
+flutter run -d windows
 ```
 
 Entra en **Jugar ejemplo**. Escucha la consigna, elige **Gato** para escuchar el reintento y después **Mesa** para oír la victoria. Prueba **Pausar actividad** mientras se escucha la voz. **Continuar** regresa a la pantalla de inicio del ejemplo.
 
-El ejemplo está diseñado para un celular en vertical. Conecta un Android con depuración USB o abre un emulador y ejecuta `flutter run` desde `example/`. En Chrome puedes probar el espacio de un teléfono con la vista de dispositivos.
+La aplicación de Windows abre en una ventana vertical y se puede redimensionar. El mismo ejemplo está diseñado para un celular en vertical. Conecta un Android con depuración USB o abre un emulador y ejecuta `flutter run` desde la raíz del proyecto. En Chrome puedes probar el espacio de un teléfono con la vista de dispositivos.
 
 ## Empezar un juego con la plantilla
 
-Si tu equipo empieza de cero, clonen este repositorio y trabajen dentro de `example/`. La app ya carga la base que está en la carpeta superior y tiene el audio y el sprite de muestra. Usen esta estructura:
+Si tu equipo empieza de cero, clonen este repositorio y trabajen desde su raíz. La aplicación inicial está en `lib/main.dart` y ya incluye un audio y un sprite de muestra. Usen esta estructura:
 
 ```text
-example/
+ProyectoFinal/
 ├── assets/
 │   ├── audio/
 │   │   ├── indicaciones/   Consignas de los retos
@@ -34,7 +33,7 @@ example/
     └── main.dart   Código inicial del juego
 ```
 
-Todas estas carpetas ya están registradas en `example/pubspec.yaml`. Agreguen ahí sus archivos y pasen la ruta desde Dart. Si hacen subcarpetas, registren cada subcarpeta una vez. Si ya tienen su propio juego, hagan el registro en el `pubspec.yaml` de ese juego. [Cómo Flutter incluye los archivos de la app](https://docs.flutter.dev/ui/assets/assets-and-images#specifying-assets).
+Todas estas carpetas ya están registradas en `pubspec.yaml`. Agreguen ahí sus archivos y pasen la ruta desde Dart. Si hacen subcarpetas, registren cada subcarpeta una vez. Si ya tienen su propio juego, hagan el registro en el `pubspec.yaml` de ese juego. [Cómo Flutter incluye los archivos de la app](https://docs.flutter.dev/ui/assets/assets-and-images#specifying-assets).
 
 ```yaml
 flutter:
@@ -152,7 +151,7 @@ Al pulsar **Continuar**, recibes la `Ronda` con sus `intentos`, `pistasMostradas
 | `lib/models/` y `lib/state/` | La consigna y el registro de la ronda. |
 | `lib/services/` | El reproductor de voz y de sonidos. |
 | `lib/screens/` | La pantalla compartida de actividad. |
-| `example/` | El juego de preguntas de demostración, con una consigna de voz sintética en español. |
+| `lib/main.dart` | El juego de preguntas de demostración, con una consigna de voz sintética en español. |
 
 ## Créditos del ejemplo
 
