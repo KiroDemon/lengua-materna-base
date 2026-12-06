@@ -20,11 +20,16 @@ class PantallaActividad extends StatefulWidget {
     required this.reto,
     required this.construirJuego,
     this.dinosaurio,
+    this.servicioAudio,
   });
 
   final Reto reto;
   final ConstructorJuego construirJuego;
   final Widget? dinosaurio;
+
+  /// Audio del equipo para compartir sus frases con esta actividad.
+  /// El juego que lo creó debe cerrarlo cuando ya no vaya a usarlo.
+  final ServicioAudio? servicioAudio;
 
   @override
   State<PantallaActividad> createState() => _PantallaActividadState();
@@ -32,9 +37,8 @@ class PantallaActividad extends StatefulWidget {
 
 class _PantallaActividadState extends State<PantallaActividad> {
   ServicioAudio? _servicioAudio;
-  ServicioAudio get _audio => _servicioAudio ??= ServicioAudio(
-    audioConsigna: widget.reto.audioConsigna,
-  );
+  ServicioAudio get _audio =>
+      widget.servicioAudio ?? (_servicioAudio ??= ServicioAudio());
   final _ronda = Ronda();
   bool _consignaIniciada = false;
   bool _mostrarPista = false;
@@ -52,7 +56,9 @@ class _PantallaActividadState extends State<PantallaActividad> {
 
   void _escuchar() {
     setState(() => _consignaIniciada = true);
-    unawaited(_usarAudio(_audio.reproducirConsigna));
+    unawaited(
+      _usarAudio(() => _audio.reproducirLinea(widget.reto.audioConsigna)),
+    );
   }
 
   void _alternarPausa() {
@@ -107,7 +113,7 @@ class _PantallaActividadState extends State<PantallaActividad> {
       null => null,
     };
 
-    return Scaffold(
+    final pantalla = Scaffold(
       appBar: AppBar(
         leading: IconButton(
           tooltip: 'Salir de la actividad',
@@ -265,6 +271,13 @@ class _PantallaActividadState extends State<PantallaActividad> {
           ),
         ),
       ),
+    );
+    return PopScope<Object?>(
+      onPopInvokedWithResult: (salio, _) {
+        if (!salio) return;
+        unawaited(widget.servicioAudio?.detener().catchError((Object _) {}));
+      },
+      child: pantalla,
     );
   }
 }

@@ -3,6 +3,8 @@ import 'package:lengua_materna_base/lengua_materna_base.dart';
 
 void main() => runApp(const EjemploLenguaMaterna());
 
+const _spriteDinosaurio = 'assets/sprites/dinosaurio.png';
+
 const _reto = Reto(
   titulo: 'Palabras con M',
   consigna: '¿Qué palabra empieza con M?',
@@ -18,13 +20,7 @@ class EjemploLenguaMaterna extends StatelessWidget {
     return MaterialApp(
       title: 'Lengua Materna',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF21684F),
-          secondary: const Color(0xFF873F2C),
-          surface: const Color(0xFFF9F7EF),
-        ),
-      ),
+      theme: temaLenguaMaterna(),
       home: const _InicioEjemplo(),
     );
   }
@@ -38,8 +34,12 @@ class _InicioEjemplo extends StatelessWidget {
       MaterialPageRoute(
         builder: (context) => PantallaActividad(
           reto: _reto,
+          dinosaurio: Image.asset(_spriteDinosaurio),
           construirJuego: (context, informarIntento, jugando) =>
-              _JuegoDePreguntas(informarIntento: informarIntento),
+              _JuegoDePreguntas(
+                informarIntento: informarIntento,
+                jugando: jugando,
+              ),
         ),
       ),
     );
@@ -72,8 +72,10 @@ class _InicioEjemplo extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: const ExcludeSemantics(
-                      child: Text('🦕', style: TextStyle(fontSize: 94)),
+                    child: Image.asset(
+                      _spriteDinosaurio,
+                      width: 108,
+                      height: 108,
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -103,7 +105,12 @@ class _InicioEjemplo extends StatelessWidget {
 }
 
 class _JuegoDePreguntas extends StatelessWidget {
-  const _JuegoDePreguntas({required this.informarIntento});
+  const _JuegoDePreguntas({
+    required this.informarIntento,
+    required this.jugando,
+  });
+
+  final bool jugando;
 
   final ValueChanged<ResultadoIntento> informarIntento;
 
@@ -120,11 +127,13 @@ class _JuegoDePreguntas extends StatelessWidget {
               minimumSize: const Size(104, 52),
               textStyle: Theme.of(context).textTheme.titleMedium,
             ),
-            onPressed: () => informarIntento(
-              palabra == 'Mesa'
-                  ? ResultadoIntento.retoCompletado
-                  : ResultadoIntento.reintento,
-            ),
+            onPressed: jugando
+                ? () => informarIntento(
+                    palabra == 'Mesa'
+                        ? ResultadoIntento.retoCompletado
+                        : ResultadoIntento.reintento,
+                  )
+                : null,
             child: Text(palabra),
           ),
       ],

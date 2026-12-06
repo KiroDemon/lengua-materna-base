@@ -3,7 +3,7 @@ import 'package:audioplayers/audioplayers.dart';
 /// Reproduce una pista a la vez para mantener clara la voz del dinosaurio.
 class ServicioAudio {
   ServicioAudio({
-    required this.audioConsigna,
+    this.audioConsigna,
     this.audioAcierto = 'packages/lengua_materna_base/assets/audio/acierto.wav',
     this.audioReintento =
         'packages/lengua_materna_base/assets/audio/reintento.wav',
@@ -11,7 +11,7 @@ class ServicioAudio {
     _reproductor.audioCache = AudioCache(prefix: '');
   }
 
-  final String audioConsigna;
+  final String? audioConsigna;
   final String audioAcierto;
   final String audioReintento;
   final AudioPlayer _reproductor = AudioPlayer();
@@ -20,15 +20,29 @@ class ServicioAudio {
   bool _cerrado = false;
 
   /// Inicia la misma consigna desde el principio cada vez que se llama.
-  Future<void> reproducirConsigna() => _reproducir(audioConsigna);
-  Future<void> reproducirAcierto() => _reproducir(audioAcierto);
-  Future<void> reproducirReintento() => _reproducir(audioReintento);
+  Future<void> reproducirConsigna() async {
+    final archivo = audioConsigna;
+    if (archivo == null) {
+      throw StateError('Configura audioConsigna o llama a reproducirLinea.');
+    }
+    await reproducirLinea(archivo);
+  }
 
-  Future<void> _reproducir(String archivo) => _encolar(() async {
-    _pausado = false;
-    await _reproductor.stop();
+  Future<void> reproducirAcierto() => reproducirLinea(audioAcierto);
+  Future<void> reproducirReintento() => reproducirLinea(audioReintento);
+
+  /// Reproduce desde el inicio un archivo incluido en los assets del juego.
+  Future<void> reproducirLinea(String archivo) => _encolar(() async {
+    await _detenerPista();
     await _reproductor.play(AssetSource(archivo));
   });
+
+  Future<void> detener() => _encolar(_detenerPista);
+
+  Future<void> _detenerPista() {
+    _pausado = false;
+    return _reproductor.stop();
+  }
 
   Future<void> pausar() => _encolar(() async {
     if (_reproductor.state != PlayerState.playing) return;

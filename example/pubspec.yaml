@@ -18,4 +18,5 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/audio/palabras_con_m.mp3
+    - assets/audio/
+    - assets/sprites/
