@@ -55,7 +55,7 @@ class BotonTallerJurasico extends StatelessWidget {
     return FilledButton.icon(
       onPressed: () => _abrir(context),
       style: estilo,
-      icon: arte.imagen('ui/boton_reanudar.png', ancho: 28, alto: 28),
+      icon: arte.imagen('ui/buttons/boton_reanudar.png', ancho: 28, alto: 28),
       label: Text(etiqueta, textAlign: TextAlign.center),
     );
   }

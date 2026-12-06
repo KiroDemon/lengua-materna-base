@@ -112,7 +112,7 @@ class ComponentesActividad {
           opacity: pulsar == null ? 0.55 : 1,
           child:
               arte?.imagen(
-                'ui/boton_$archivo.png',
+                'ui/buttons/boton_$archivo.png',
                 ancho: tamano,
                 alto: tamano,
               ) ??

@@ -48,10 +48,9 @@ class InicioEjemplo extends StatelessWidget {
           'boton_salir',
           'boton_pista',
           'boton_continuar',
-          'huevo_turquesa',
-          'huevo_durazno',
-          'huevo_lila',
         ])
+          arte.recurso('ui/buttons/$archivo.png'),
+        for (final archivo in ['huevo_turquesa', 'huevo_durazno', 'huevo_lila'])
           arte.recurso('ui/$archivo.png'),
       ],
       precargarAudio: () => audio.precargar([

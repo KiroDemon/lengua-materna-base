@@ -270,7 +270,7 @@ class _PantallaActividadState extends State<PantallaActividad> {
 
   Widget _icono(String archivo, IconData alternativo, {double tamano = 32}) {
     return widget.temaJurasico?.imagen(
-          'ui/boton_$archivo.png',
+          'ui/buttons/boton_$archivo.png',
           ancho: tamano,
           alto: tamano,
         ) ??

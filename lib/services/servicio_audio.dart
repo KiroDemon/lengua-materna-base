@@ -9,8 +9,7 @@ class ServicioAudio {
   ServicioAudio({
     this.audioConsigna,
     this.audioAcierto = _aciertoIncluido,
-    this.audioReintento =
-        'packages/lengua_materna_base/assets/audio/reintento.wav',
+    this.audioReintento = _reintentoIncluido,
   }) {
     _reproductor.audioCache = AudioCache(prefix: '');
     _estados = _reproductor.onPlayerStateChanged.listen(
@@ -19,7 +18,16 @@ class ServicioAudio {
   }
 
   static const _prefijoPaquete = 'packages/lengua_materna_base/';
-  static const _aciertoIncluido = '${_prefijoPaquete}assets/audio/acierto.wav';
+  static const _aciertoIncluido =
+      '${_prefijoPaquete}assets/audio/sfx/acierto.wav';
+  static const _reintentoIncluido =
+      '${_prefijoPaquete}assets/audio/reintentos/reintento.wav';
+
+  // Conserva las rutas incluidas que pudieron guardar otros juegos.
+  static const _rutasAnteriores = {
+    '${_prefijoPaquete}assets/audio/acierto.wav': _aciertoIncluido,
+    '${_prefijoPaquete}assets/audio/reintento.wav': _reintentoIncluido,
+  };
   static final _manifiesto = AssetManifest.loadFromAssetBundle(rootBundle);
 
   final String? audioConsigna;
@@ -67,12 +75,15 @@ class ServicioAudio {
     await reproducirLinea(archivo);
   }
 
+  bool get _usaAciertoIncluido =>
+      (_rutasAnteriores[audioAcierto] ?? audioAcierto) == _aciertoIncluido;
+
   Future<void> reproducirAcierto() =>
-      _reproducir(audioAcierto, voz: audioAcierto != _aciertoIncluido);
+      _reproducir(audioAcierto, voz: !_usaAciertoIncluido);
   Future<void> reproducirReintento() => reproducirLinea(audioReintento);
 
   Future<void> reproducirAvance() => reproducirLinea(
-    audioAcierto == _aciertoIncluido
+    _usaAciertoIncluido
         ? '${_prefijoPaquete}assets/audio/aciertos/sigue_asi.mp3'
         : audioAcierto,
   );
@@ -105,6 +116,7 @@ class ServicioAudio {
 
   // La misma base también se ejecuta como aplicación en su propio proyecto.
   Future<String> _rutaRecurso(String archivo) async {
+    archivo = _rutasAnteriores[archivo] ?? archivo;
     if (!archivo.startsWith(_prefijoPaquete)) return archivo;
     final recursos = (await _manifiesto).listAssets();
     if (recursos.contains(archivo)) return archivo;

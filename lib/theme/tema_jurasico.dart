@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
+import 'colores_taller.dart';
+
 /// Recursos de la pantalla jurásica. Indica el paquete al usarla desde otro juego.
 class TemaJurasico {
   const TemaJurasico({this.paquete});
 
   final String? paquete;
 
-  static const crema = Color(0xFFFFF0D0);
-  static const tinta = Color(0xFF593324);
+  static const crema = ColoresTaller.crema;
+  static const tinta = ColoresTaller.tinta;
 
   String get fuente =>
       paquete == null ? 'DynaPuff' : 'packages/$paquete/DynaPuff';

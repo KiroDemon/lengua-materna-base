@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import 'colores_taller.dart';
+
 /// Colores compartidos. Cada juego puede cambiar los que necesite.
 ThemeData temaLenguaMaterna({
-  Color principal = const Color(0xFF21684F),
-  Color secundario = const Color(0xFF873F2C),
-  Color fondo = const Color(0xFFF9F7EF),
+  Color principal = ColoresTaller.principal,
+  Color secundario = ColoresTaller.secundario,
+  Color fondo = ColoresTaller.fondo,
   String? fuente,
 }) {
   return ThemeData(

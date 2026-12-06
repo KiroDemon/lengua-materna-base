@@ -2,6 +2,14 @@
 
 Tú haces tu juego. La base pone la pantalla de actividad, la voz del dinosaurio, el botón para repetir, la pausa y los mensajes de ayuda. Sirve para una sopa de letras, un memorama, preguntas u otro juego de Lengua Materna.
 
+## Guía de uso para equipos
+
+1. [Prueben el ejemplo en Windows](#probar-el-ejemplo) para ver el menú, la consigna automática y los controles.
+2. [Usen la plantilla](#empezar-un-juego-con-la-plantilla) si van a empezar desde cero o [conecten la base a su juego](#conectar-la-base-a-un-juego-que-ya-existe) si ya tienen un proyecto.
+3. Guarden sus fondos, sprites y audios en las carpetas de abajo. En un juego separado, registren sus propios archivos en el `pubspec.yaml` de ese juego. Los recursos que incluye la base ya vienen registrados.
+4. Creen un `Reto` con la consigna y la pista. [Agreguen el botón del juego al menú](#poner-el-botón-en-el-menú-principal) y elijan el personaje desde el código.
+5. Desde su tablero, llamen a `actividad.error()`, `actividad.acierto()`, `actividad.ganar()` o `actividad.pista()` según lo que pase en el juego. Pueden [acomodar cada pieza](#usar-las-piezas-por-separado) a su tamaño y posición.
+
 ## Probar el ejemplo
 
 Abre PowerShell en la carpeta del proyecto y ejecuta:
@@ -23,7 +31,8 @@ Si tu equipo empieza de cero, clonen este repositorio y trabajen desde su raíz.
 ProyectoFinal/
 ├── assets/
 │   ├── audio/
-│   │   ├── indicaciones/   Consignas de los retos
+│   │   ├── music/         Música de fondo
+│   │   ├── indicaciones/  Consignas de los retos
 │   │   ├── reintentos/     Frases que animan a volver a intentar
 │   │   ├── aciertos/       Frases para celebrar una jugada correcta
 │   │   ├── pistas/         Ayudas grabadas para resolver el reto
@@ -34,17 +43,26 @@ ProyectoFinal/
 │   │   ├── background/    Fondos
 │   │   ├── characters/    Dinosaurios y guías
 │   │   ├── items/         Huellas y objetos del juego
-│   │   └── ui/            Botones, burbujas, huevos, estrellas y contador
+│   │   ├── obstaculos/    Obstáculos y piezas similares
+│   │   └── ui/            Logo, burbujas, huevos, estrellas y contador
+│   │       └── buttons/   Botones e iconos interactivos
 │   └── fonts/             Tipografías y licencias
 └── lib/
-    └── main.dart   Código inicial del juego
+    ├── main.dart             Entrada de la aplicación
+    └── theme/
+        └── colores_taller.dart   Paleta compartida
 ```
 
-Todas estas carpetas ya están registradas en `pubspec.yaml`. Agreguen ahí sus archivos y pasen la ruta desde Dart. Si hacen subcarpetas, registren cada subcarpeta una vez. Si ya tienen su propio juego, hagan el registro en el `pubspec.yaml` de ese juego. [Cómo Flutter incluye los archivos de la app](https://docs.flutter.dev/ui/assets/assets-and-images#specifying-assets).
+Todas las carpetas de `assets/` del árbol ya están registradas en `pubspec.yaml`. Guarden los archivos en su carpeta y pasen la ruta completa desde Dart. Si crean una subcarpeta, agréguenla también al `pubspec.yaml` del proyecto que contiene sus archivos. `music/` y `obstaculos/` incluyen un `.gitkeep` para que aparezcan cuando clonen el repositorio. [Cómo Flutter incluye los archivos de la app](https://docs.flutter.dev/ui/assets/assets-and-images#specifying-assets).
+
+Por ejemplo, guarden `consigna_memo.mp3` en `assets/audio/indicaciones/` y pásenlo en el reto con `audioConsigna: 'assets/audio/indicaciones/consigna_memo.mp3'`. Para un botón propio, guarden `volver.png` en `assets/images/ui/buttons/` y cárguenlo con `Image.asset('assets/images/ui/buttons/volver.png')`.
+
+Si ya copiaron una versión anterior de la plantilla, actualicen las rutas de los botones a `assets/images/ui/buttons/`, la del sonido de acierto a `assets/audio/sfx/acierto.wav` y la del mensaje de reintento a `assets/audio/reintentos/reintento.wav`.
 
 ```yaml
 flutter:
   assets:
+    - assets/audio/music/
     - assets/audio/indicaciones/
     - assets/audio/reintentos/
     - assets/audio/aciertos/
@@ -55,7 +73,10 @@ flutter:
     - assets/images/background/
     - assets/images/characters/
     - assets/images/items/
+    - assets/images/obstaculos/
     - assets/images/ui/
+    - assets/images/ui/buttons/
+    - assets/fonts/
 ```
 
 ## Usar el diseño jurásico en otro juego
@@ -159,8 +180,8 @@ La pantalla lista de la base también se puede usar con `PantallaActividad(const
 ## Cambiar el dinosaurio, la voz y los colores
 
 - En `Reto`, usen `audioConsigna: 'assets/audio/indicaciones/raptor_consigna.mp3'` para el botón **Escuchar consigna**.
-- En `PantallaActividad`, usen `dinosaurio: Image.asset('assets/images/characters/raptor.png')` para una imagen fija. Pueden pasar su propio widget si su dinosaurio ya está animado.
-- En `MaterialApp`, usen `theme: temaLenguaMaterna()` para los colores de la base. Pueden pasar `principal`, `secundario` o `fondo` para personalizarlos.
+- En `PantallaActividad`, usen `dinosaurio: Image.asset('assets/images/characters/raptor_normal.png')` para una imagen fija. Pueden pasar su propio widget si su dinosaurio ya está animado.
+- En `MaterialApp`, usen `theme: temaLenguaMaterna()` para los colores de la base. Pueden pasar `principal`, `secundario` o `fondo` para personalizarlos. Para usar un color en su propio widget, llamen por ejemplo a `ColoresTaller.principal` o `ColoresTaller.crema` desde la biblioteca de la base. La paleta se define en `lib/theme/colores_taller.dart`.
 
 ### Elegir qué dice el dinosaurio en cada reto
 
@@ -200,8 +221,8 @@ final audio = ServicioAudio(
 // Dentro del evento en el que quieres que hable el dinosaurio.
 await audio.reproducirLinea('assets/audio/eventos/pareja_encontrada.mp3');
 
-// El mismo método sirve para un efecto sin voz.
-await audio.reproducirLinea('assets/audio/sfx/toque.wav');
+// Para un efecto que no mueve la boca del guía.
+await audio.reproducirEfecto('assets/audio/sfx/toque.wav');
 
 // Si controlas el error desde tu propia pantalla.
 await audio.reproducirReintento();
@@ -270,7 +291,9 @@ Al pulsar **Continuar**, recibes la `Ronda` con sus `intentos`, `pistasMostradas
 | `lib/models/` y `lib/state/` | La consigna y el registro de la ronda. |
 | `lib/services/` | El reproductor de voz y de sonidos. |
 | `lib/screens/` | La pantalla compartida de actividad. |
-| `lib/main.dart` | El juego de preguntas de demostración, con una consigna de voz sintética en español. |
+| `lib/theme/` | La paleta de colores compartida y los estilos. |
+| `lib/screens/inicio_ejemplo.dart` | El menú y el juego de preguntas de demostración. |
+| `lib/main.dart` | La entrada de la aplicación. |
 
 ## Créditos del ejemplo
 
