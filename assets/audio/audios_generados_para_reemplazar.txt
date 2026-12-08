@@ -1,0 +1,70 @@
+AUDIOS GENERADOS PARA SUSTITUIR POR GRABACIONES
+Voz provisional: Microsoft Sabina (es-MX), generada localmente. No son voces de dinosaurio ni grabaciones humanas.
+Cambia el archivo MP3 conservando exactamente el mismo nombre y ruta.
+
+indicaciones\portadores_audio_consigna.mp3
+  Texto: Arrastra a la caja la tarjeta que corresponde. Puedes escuchar la consigna otra vez y pedir una pista cuando la necesites.
+indicaciones\portadores_audio_indicacion_r1.mp3
+  Texto: Arrastra a la caja lo que sirve para informarte y aprender.
+pistas\portadores_audio_pista_r1.mp3
+  Texto: Piensa cuál de estas opciones te ayuda a aprender.
+indicaciones\portadores_audio_indicacion_r2.mp3
+  Texto: Quiero preparar un pastel. Arrastra cada tarjeta a su caja: ¿tiene recetas o no tiene recetas?
+pistas\portadores_audio_pista_r2.mp3
+  Texto: Piensa en algo que usarías en la cocina para preparar un pastel.
+indicaciones\portadores_audio_indicacion_r3_1.mp3
+  Texto: Voy a invitar a mis amigos a mi fiesta. ¿Qué necesito? Arrastra a la caja el portador correcto.
+pistas\portadores_audio_pista_r3_1.mp3
+  Texto: Fíjate cuál de estas opciones sirve para invitar a una persona.
+indicaciones\portadores_audio_indicacion_r3_2.mp3
+  Texto: Quiero escribirle a mi abuelita que vive lejos para contarle cómo estoy. ¿Qué necesito? Arrastra a la caja el portador correcto.
+pistas\portadores_audio_pista_r3_2.mp3
+  Texto: Piensa en un texto que escribimos para comunicarnos con una persona que está lejos.
+pistas\rimas_audio_pista_r1.mp3
+  Texto: Escucha cómo terminan las palabras: casa y taza suenan parecido al final.
+pistas\rimas_audio_pista_r2.mp3
+  Texto: Busca una palabra que termine con el sonido ol, como caracol.
+pistas\rimas_audio_pista_r3.mp3
+  Texto: Dos animales de granja tienen nombres que riman entre sí.
+indicaciones\vocales_audio_indicacion_arcoiris.mp3
+  Texto: ¿Con qué vocal empieza la palabra arcoíris?
+indicaciones\vocales_audio_indicacion_agua.mp3
+  Texto: ¿Con qué vocal empieza la palabra agua?
+indicaciones\vocales_audio_indicacion_ala.mp3
+  Texto: ¿Con qué vocal empieza la palabra ala?
+indicaciones\vocales_audio_indicacion_elefante.mp3
+  Texto: ¿Con qué vocal empieza la palabra elefante?
+indicaciones\vocales_audio_indicacion_estrella.mp3
+  Texto: ¿Con qué vocal empieza la palabra estrella?
+indicaciones\vocales_audio_indicacion_escoba.mp3
+  Texto: ¿Con qué vocal empieza la palabra escoba?
+indicaciones\vocales_audio_indicacion_mesa.mp3
+  Texto: Completa la palabra: eme, espacio, ese, a. ¿Qué vocal falta en mesa?
+indicaciones\vocales_audio_indicacion_palo.mp3
+  Texto: Completa la palabra: pe, espacio, ele, o. ¿Qué vocal falta en palo?
+indicaciones\vocales_audio_indicacion_luna.mp3
+  Texto: Completa la palabra: ele, espacio, ene, a. ¿Qué vocal falta en luna?
+indicaciones\info_textos_audio_frase_01.mp3
+  Texto: El T-Rex tiene una pelota roja.
+pistas\info_textos_audio_pista_01.mp3
+  Texto: Recuerda qué color se menciona al hablar de la pelota del T-Rex.
+indicaciones\info_textos_audio_frase_02.mp3
+  Texto: El Espinosaurio tiene mucho calor después de jugar.
+pistas\info_textos_audio_pista_02.mp3
+  Texto: Piensa qué alimento frío ayuda a refrescarse cuando hace calor.
+indicaciones\info_textos_audio_frase_03.mp3
+  Texto: Está lloviendo y el Triceratops sale de casa.
+pistas\info_textos_audio_pista_03.mp3
+  Texto: Busca algo que te cubra de la lluvia.
+indicaciones\info_textos_audio_frase_04.mp3
+  Texto: El Brontosaurio es grande y el Triceratops es pequeño.
+pistas\info_textos_audio_pista_04.mp3
+  Texto: Compara el tamaño de los dos dinosaurios.
+indicaciones\info_textos_audio_frase_05.mp3
+  Texto: Un dinosaurio es rojo, otro dinosaurio es azul y también hay un dinosaurio amarillo.
+pistas\info_textos_audio_pista_05.mp3
+  Texto: Repasa el orden de los colores que dice la frase: rojo, azul y amarillo.
+indicaciones\info_textos_audio_frase_06.mp3
+  Texto: El T-Rex tiene un carrito rojo y el Espinosaurio tiene un carrito verde.
+pistas\info_textos_audio_pista_06.mp3
+  Texto: Vuelve a escuchar quién tiene el carrito rojo.
